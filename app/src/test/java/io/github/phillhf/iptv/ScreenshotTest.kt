@@ -49,7 +49,7 @@ private const val STORE_PHONE = "w360dp-h640dp-port-xxhdpi" // 1080 × 1920
 private const val STORE_PHONE_LAND = "w640dp-h360dp-land-xxhdpi" // 1920 × 1080
 private const val STORE_TABLET = "w960dp-h600dp-land-xhdpi" // 1920 × 1200
 private const val STORE_CAR_LAND = "w683dp-h512dp-land-car-hdpi" // 1024 × 768
-private const val STORE_CAR_PORT = "w533dp-h853dp-port-car-hdpi" // 800 × 1280
+private const val STORE_CAR_PORT = "w400dp-h640dp-port-car-xhdpi" // 800 × 1280
 
 /**
  * Rendert die echten Bildschirme mit einem erfundenen Anbieter als PNG (app/build/screenshots).
