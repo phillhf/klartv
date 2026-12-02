@@ -1,0 +1,36 @@
+Klar TV ist ein Player für IPTV: ohne Werbung, ohne Tracking, ohne Konto.
+
+WICHTIG: Klar TV enthält keine Sender, keine Inhalte und keine Playlists. Die App spielt nur ab, was dein eigener Anbieter bereitstellt. Du brauchst dafür eine Xtream-Anmeldung oder eine M3U-Playlist von einem Anbieter, bei dem du die Rechte an den Inhalten hast. Der Entwickler steht mit keinem Anbieter in Verbindung.
+
+LIVE-TV
+• Laufende Sendung, Live-Vorschau und Sendernummern per Fernbedienung
+• Bis zu vier Sender gleichzeitig
+• Programmführer als Raster, auch aus mehreren XMLTV-Quellen, Sendezeiten verschiebbar
+• Catch-up und „Von vorn“, wenn dein Anbieter es unterstützt
+
+FILME UND SERIEN
+• Cover, Beschreibung, Besetzung und Trailer
+• Weiterschauen und automatisch nächste Folge
+
+AUFNAHMEN UND DOWNLOADS
+• Sofort oder geplant aufnehmen, auch im Hintergrund
+• Serienaufnahmen: jede Sendung mit einem Titel, jede Woche oder täglich zur selben Zeit
+
+PLAYER
+• Zwei Engines (ExoPlayer und VLC), Wechsel von selbst, wenn ein Format nicht klappt
+• Tonspuren, Untertitel, Ton/Bild-Versatz, Tempo, Bildformat, Schlaf-Timer, Bild im Bild, Chromecast
+• Baut hängende Live-Sender von selbst neu auf
+
+FÜR ZU HAUSE
+• Android TV und Google TV: Bedienung mit Fernbedienung, „Weiterschauen“ und Lieblingssender auf dem Startbildschirm, auf Wunsch Start beim Einschalten
+• Profile für mehrere Personen, Kindersicherung mit PIN
+• Abgleich zwischen eigenen Geräten per QR-Code, direkt im WLAN ohne Cloud
+• Sechs Designs, sechs Sprachen
+
+IM AUTO
+Auf Autos mit Android Automotive läuft Video nur im Stand. Sobald du losfährst, hält die Wiedergabe an.
+
+DATENSCHUTZ
+Zugangsdaten, Favoriten und Verlauf bleiben auf dem Gerät. Keine Werbung, keine Analyse, kein eigener Server.
+
+Quelltext und Hilfe: github.com/phillhf/klartv

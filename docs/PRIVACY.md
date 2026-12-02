@@ -1,6 +1,6 @@
 # Privacy policy for the app “Klar TV”
 
-[Deutsch](DATENSCHUTZ.md) · Last updated: 22 November 2026 · Developer: phillhf
+[Deutsch](DATENSCHUTZ.md) · Last updated: 2 December 2026 · Developer: phillhf
 
 Klar TV has no server of its own, no accounts, no ads and no usage analytics.
 
@@ -23,10 +23,17 @@ you choose otherwise.
   Google and may send technical data of its own to Google. The selected device receives the stream address, which
   contains your credentials for Xtream providers.
 - **External player:** the app you choose also receives the stream address.
+- **Sync between your own devices:** only when you start it. The two devices connect directly on your own Wi-Fi,
+  encrypted with the key from the QR code. Providers with credentials, favorites, history and settings are
+  transferred. No server in between.
+- **Network share (SMB) and Klar TV Server:** only to the addresses you enter yourself.
 
-**Permissions:** notifications (downloads and recordings), exact alarms (scheduled recordings), start after reboot
-(to set scheduled recordings again), local network (servers on your own network). The app only accesses files in
-folders you select yourself.
+**Permissions:** notifications (downloads and recordings), foreground service (downloads and recordings continue
+when the app is closed), exact alarms (scheduled recordings), start after reboot (to set scheduled recordings again
+and, if enabled, to start Klar TV), display over other apps (only for starting on power-up, only if you enable it),
+camera (only to scan the QR code for sync; images are neither stored nor sent), local network (servers on your own
+network), TV home screen ("Continue watching" and favorite channels; locked content never appears there). The app
+only accesses files in folders you select yourself.
 
 **Deletion:** You can remove a provider with its favorites and history in the settings. Uninstalling the app deletes
 all of its data. The developer holds no data about you.

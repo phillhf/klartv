@@ -1,0 +1,36 @@
+Klar TV is an IPTV player: no ads, no tracking, no account.
+
+IMPORTANT: Klar TV contains no channels, no content and no playlists. The app only plays what your own provider supplies. You need an Xtream login or an M3U playlist from a provider for whose content you hold the rights. The developer is not affiliated with any provider.
+
+LIVE TV
+• Current programme, live preview and channel numbers on the remote
+• Up to four channels at once
+• TV guide grid, also from several XMLTV sources, with adjustable time offset
+• Catch-up and "Start over" if your provider supports it
+
+MOVIES AND SERIES
+• Cover, description, cast and trailer
+• Continue watching and next episode automatically
+
+RECORDINGS AND DOWNLOADS
+• Record now or scheduled, also in the background
+• Series recordings: every show with a title, every week or daily at the same time
+
+PLAYER
+• Two engines (ExoPlayer and VLC), switches by itself if a format does not work
+• Audio tracks, subtitles, audio/video offset, speed, aspect ratio, sleep timer, picture-in-picture, Chromecast
+• Rebuilds stuck live channels by itself
+
+AT HOME
+• Android TV and Google TV: remote control navigation, "Continue watching" and favourite channels on the home screen, optional start on power-up
+• Profiles for several people, parental lock with PIN
+• Sync between your own devices via QR code, directly over Wi-Fi without a cloud
+• Six themes, six languages
+
+IN THE CAR
+On cars with Android Automotive, video only plays while parked. As soon as you drive off, playback pauses.
+
+PRIVACY
+Credentials, favourites and history stay on the device. No ads, no analytics, no server of our own.
+
+Source code and help: github.com/phillhf/klartv

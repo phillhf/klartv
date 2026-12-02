@@ -44,6 +44,13 @@ import org.robolectric.annotation.GraphicsMode
 private const val TV = "w960dp-h540dp-land-xhdpi"
 private const val PHONE = "w400dp-h860dp-port-xhdpi"
 
+// Play Store: Seitenverhältnis höchstens 2:1, Größen wie von Google verlangt
+private const val STORE_PHONE = "w360dp-h640dp-port-xxhdpi" // 1080 × 1920
+private const val STORE_PHONE_LAND = "w640dp-h360dp-land-xxhdpi" // 1920 × 1080
+private const val STORE_TABLET = "w960dp-h600dp-land-xhdpi" // 1920 × 1200
+private const val STORE_CAR_LAND = "w1024dp-h768dp-land-car-mdpi" // 1024 × 768
+private const val STORE_CAR_PORT = "w800dp-h1280dp-port-car-mdpi" // 800 × 1280
+
 /**
  * Rendert die echten Bildschirme mit einem erfundenen Anbieter als PNG (app/build/screenshots).
  * So lässt sich die Oberfläche ohne Gerät prüfen. Läuft mit ./gradlew recordRoborazziDebug.
@@ -270,4 +277,133 @@ class ScreenshotTest {
     fun phone_5_serie_detail() = shoot("phone_5_serie_detail", setup = { vm ->
         vm.readyCatalog(Kind.SERIES)?.streams?.get(0)?.let { vm.open(Screen.Series(it)) }
     })
+
+    // ---- Bilder für den Play Store (app/build/screenshots/store) ----
+
+    private fun store(device: String, scene: Int) {
+        val setup: (AppViewModel) -> Unit = when (scene) {
+            1 -> { _ -> }
+            2 -> { vm -> vm.tab = Tab.LIVE }
+            3 -> { vm -> vm.tab = Tab.MOVIES }
+            4 -> { vm ->
+                vm.readyCatalog(Kind.MOVIE)?.streams?.get(5)?.let {
+                    runBlocking { vm.vodInfo(it) }
+                    vm.open(Screen.Movie(it))
+                }
+            }
+            5 -> { vm -> vm.readyCatalog(Kind.SERIES)?.streams?.get(0)?.let { vm.open(Screen.Series(it)) } }
+            else -> { vm -> vm.tab = Tab.GUIDE }
+        }
+        shoot("store/$device/$scene", setup = setup, after = { if (scene == 6) Thread.sleep(1500) })
+    }
+
+    private fun storePlayer(device: String) = player("store/$device/7") { controls = true }
+
+    @Test
+    @Config(qualifiers = STORE_PHONE)
+    fun store_handy_1() = store("handy", 1)
+
+    @Test
+    @Config(qualifiers = STORE_PHONE)
+    fun store_handy_2() = store("handy", 2)
+
+    @Test
+    @Config(qualifiers = STORE_PHONE)
+    fun store_handy_3() = store("handy", 3)
+
+    @Test
+    @Config(qualifiers = STORE_PHONE)
+    fun store_handy_4() = store("handy", 4)
+
+    @Test
+    @Config(qualifiers = STORE_PHONE)
+    fun store_handy_5() = store("handy", 5)
+
+    @Test
+    @Config(qualifiers = STORE_PHONE)
+    fun store_handy_6() = store("handy", 6)
+
+    @Test
+    @Config(qualifiers = STORE_PHONE_LAND)
+    fun store_handy_7() = storePlayer("handy")
+
+    @Test
+    @Config(qualifiers = STORE_TABLET)
+    fun store_tablet_1() = store("tablet", 1)
+
+    @Test
+    @Config(qualifiers = STORE_TABLET)
+    fun store_tablet_2() = store("tablet", 2)
+
+    @Test
+    @Config(qualifiers = STORE_TABLET)
+    fun store_tablet_3() = store("tablet", 3)
+
+    @Test
+    @Config(qualifiers = STORE_TABLET)
+    fun store_tablet_4() = store("tablet", 4)
+
+    @Test
+    @Config(qualifiers = STORE_TABLET)
+    fun store_tablet_5() = store("tablet", 5)
+
+    @Test
+    @Config(qualifiers = STORE_TABLET)
+    fun store_tablet_6() = store("tablet", 6)
+
+    @Test
+    @Config(qualifiers = STORE_TABLET)
+    fun store_tablet_7() = storePlayer("tablet")
+
+    @Test
+    @Config(qualifiers = TV)
+    fun store_tv_1() = store("tv", 1)
+
+    @Test
+    @Config(qualifiers = TV)
+    fun store_tv_2() = store("tv", 2)
+
+    @Test
+    @Config(qualifiers = TV)
+    fun store_tv_3() = store("tv", 3)
+
+    @Test
+    @Config(qualifiers = TV)
+    fun store_tv_4() = store("tv", 4)
+
+    @Test
+    @Config(qualifiers = TV)
+    fun store_tv_5() = store("tv", 5)
+
+    @Test
+    @Config(qualifiers = TV)
+    fun store_tv_6() = store("tv", 6)
+
+    @Test
+    @Config(qualifiers = TV)
+    fun store_tv_7() = storePlayer("tv")
+
+    @Test
+    @Config(qualifiers = STORE_CAR_LAND)
+    fun store_auto_quer_1() = store("auto-quer", 1)
+
+    @Test
+    @Config(qualifiers = STORE_CAR_LAND)
+    fun store_auto_quer_4() = store("auto-quer", 4)
+
+    @Test
+    @Config(qualifiers = STORE_CAR_LAND)
+    fun store_auto_quer_6() = store("auto-quer", 6)
+
+    @Test
+    @Config(qualifiers = STORE_CAR_PORT)
+    fun store_auto_hoch_1() = store("auto-hoch", 1)
+
+    @Test
+    @Config(qualifiers = STORE_CAR_PORT)
+    fun store_auto_hoch_4() = store("auto-hoch", 4)
+
+    @Test
+    @Config(qualifiers = STORE_CAR_PORT)
+    fun store_auto_hoch_6() = store("auto-hoch", 6)
 }

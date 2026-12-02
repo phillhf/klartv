@@ -1,6 +1,6 @@
 # Datenschutzerklärung der App „Klar TV“
 
-[English](PRIVACY.md) · Stand: 22. November 2026 · Anbieter: phillhf
+[English](PRIVACY.md) · Stand: 2. Dezember 2026 · Anbieter: phillhf
 
 
 Klar TV hat keinen eigenen Server, kein Konto, keine Werbung und keine Auswertung des Nutzungsverhaltens.
@@ -24,10 +24,18 @@ Deinstallieren erhalten, wenn du nichts anderes wählst.
   Google und kann dabei eigene technische Daten an Google senden. Das ausgewählte Gerät erhält die Adresse des
   Streams, in der bei Xtream-Anbietern die Zugangsdaten stehen.
 - **Anderer Player:** Die gewählte App erhält ebenfalls die Adresse des Streams.
+- **Abgleich zwischen eigenen Geräten:** Nur wenn du ihn startest. Die beiden Geräte verbinden sich direkt im
+  eigenen WLAN, verschlüsselt mit dem Schlüssel aus dem QR-Code. Dabei werden Anbieter mit Zugangsdaten,
+  Favoriten, Verlauf und Einstellungen übertragen. Kein Server dazwischen.
+- **Netzwerkfreigabe (SMB) und Klar TV Server:** nur zu den Adressen, die du selbst einträgst.
 
-**Berechtigungen:** Benachrichtigungen (Downloads und Aufnahmen), genaue Wecker (geplante Aufnahmen), Start nach
-Neustart (geplante Aufnahmen neu stellen), lokales Netzwerk (Server im eigenen Netz). Auf Dateien greift die App
-nur in Ordnern zu, die du selbst auswählst.
+**Berechtigungen:** Benachrichtigungen (Downloads und Aufnahmen), Vordergrunddienst (Downloads und Aufnahmen
+laufen bei geschlossener App weiter), genaue Wecker (geplante Aufnahmen), Start nach Neustart (geplante Aufnahmen
+neu stellen und, falls eingeschaltet, Klar TV starten), über anderen Apps einblenden (nur für den Autostart beim
+Einschalten, nur wenn du ihn einschaltest), Kamera (nur zum Scannen des QR-Codes beim Abgleich; Bilder werden
+weder gespeichert noch gesendet), lokales Netzwerk (Server im eigenen Netz), Startbildschirm des Fernsehers
+(„Weiterschauen“ und Lieblingssender; gesperrte Inhalte erscheinen dort nicht). Auf Dateien greift die App nur in
+Ordnern zu, die du selbst auswählst.
 
 **Löschen:** Einzelne Anbieter lassen sich in den Einstellungen mit Favoriten und Verlauf entfernen. Wer die App
 deinstalliert, löscht alle ihre Daten. Der Entwickler besitzt keine Daten über dich.

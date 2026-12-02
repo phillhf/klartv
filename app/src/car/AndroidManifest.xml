@@ -16,7 +16,8 @@
         android:name="android.hardware.screen.landscape"
         android:required="false" />
 
-    <application>
+    <!-- Kennzeichnung als Video-App: Google verlangt sie für Video im Auto -->
+    <application android:appCategory="video">
         <meta-data
             android:name="com.android.automotive"
             android:resource="@xml/automotive_app_desc" />

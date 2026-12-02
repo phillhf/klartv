@@ -12,6 +12,9 @@ Auf der Seite [Releases](https://github.com/phillhf/klartv/releases/latest) steh
 die Datei ist: `Handy-Tablet`, `Fernseher-TV-Stick`, `Windows-Setup` oder `Windows-Server-Setup`. Meldet dein Gerät „App nicht installiert“ oder
 „nicht kompatibel“, nimm die jeweils andere Android-Datei. `NUR-PLAY-STORE` lässt sich nicht installieren.
 
+**Play Store:** Texte, Grafiken, Prüf-Playlist und Schritt-für-Schritt-Anleitung für die Play Console liegen in
+[store/PLAY-STORE.md](store/PLAY-STORE.md).
+
 **Klar TV Server:** läuft zu Hause als Windows-Dienst und zeigt alles als Webseite, etwa für den Browser im Auto.
 Einrichtung und Cloudflare-Tunnel: [server/README.md](server/README.md).
 

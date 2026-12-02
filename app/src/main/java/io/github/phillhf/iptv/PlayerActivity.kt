@@ -170,6 +170,13 @@ class PlayerActivity : ComponentActivity(), PlayerActions, Engine.Listener {
         handler.post(tick)
     }
 
+    // Im Auto meldet Android das Losfahren nur als Pause: Bild und Ton halten sofort an
+    // und laufen erst weiter, wenn der Nutzer im Stand selbst auf Wiedergabe drückt.
+    override fun onPause() {
+        super.onPause()
+        if (packageManager.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)) engine?.pause()
+    }
+
     override fun onStop() {
         super.onStop()
         savePosition()

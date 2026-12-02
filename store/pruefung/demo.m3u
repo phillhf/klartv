@@ -1,0 +1,12 @@
+#EXTM3U
+# Frei nutzbare Test-Streams für die Prüfung im Play Store. Keine Sender, keine geschützten Inhalte.
+#EXTINF:-1 group-title="Test",Test Live (Akamai)
+https://cph-p2p-msl.akamaized.net/hls/live/2000341/test/master.m3u8
+#EXTINF:-1 group-title="Test",Test Bipbop (Apple)
+https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8
+#EXTINF:-1 group-title="Test",Tears of Steel (CC BY 3.0)
+https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.ism/.m3u8
+#EXTINF:-1 group-title="Test",Big Buck Bunny (CC BY 3.0)
+https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8
+#EXTINF:-1 group-title="Filme",Big Buck Bunny – Film (CC BY 3.0)
+https://storage.googleapis.com/exoplayer-test-media-0/BigBuckBunny_320x180.mp4

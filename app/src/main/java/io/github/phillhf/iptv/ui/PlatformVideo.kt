@@ -1,6 +1,7 @@
 package io.github.phillhf.iptv.ui
 
 import android.content.Context
+import android.content.pm.PackageManager
 import android.view.ViewGroup
 import androidx.annotation.OptIn
 import androidx.compose.foundation.layout.fillMaxSize
@@ -35,6 +36,20 @@ import kotlinx.coroutines.delay
 
 // Kleine Videobilder auf Android: Live-Vorschau und „Mehrere Sender“.
 
+/**
+ * Im Auto meldet Android das Losfahren nur als Pause der Seite, nicht als Stopp:
+ * Dort hält das Video schon dann an und läuft erst im Stand wieder.
+ */
+@Composable
+private fun stopEvent(): Lifecycle.Event {
+    val context = LocalContext.current
+    return remember { if (context.packageManager.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)) Lifecycle.Event.ON_PAUSE else Lifecycle.Event.ON_STOP }
+}
+
+@Composable
+private fun startEvent(): Lifecycle.Event =
+    if (stopEvent() == Lifecycle.Event.ON_PAUSE) Lifecycle.Event.ON_RESUME else Lifecycle.Event.ON_START
+
 /** Hält den Vorschau-Player. Vor dem Vollbild anhalten, damit nur eine Verbindung zum Anbieter offen ist. */
 class LivePreview(private val context: Context) {
     var player: ExoPlayer? = null
@@ -62,7 +77,7 @@ internal fun rememberLivePreview(): LivePreview {
     val context = LocalContext.current
     val preview = remember { LivePreview(context) }
     DisposableEffect(Unit) { onDispose { preview.release() } }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { preview.release() }
+    LifecycleEventEffect(stopEvent()) { preview.release() }
     return preview
 }
 
@@ -76,7 +91,7 @@ internal fun PreviewVideo(preview: LivePreview, url: String, modifier: Modifier)
         return
     }
     var resumes by remember { mutableIntStateOf(0) }
-    LifecycleEventEffect(Lifecycle.Event.ON_START) { resumes++ }
+    LifecycleEventEffect(startEvent()) { resumes++ }
     var player by remember { mutableStateOf<ExoPlayer?>(null) }
     LaunchedEffect(url, resumes) {
         preview.stop()
@@ -110,8 +125,8 @@ internal fun TileVideo(s: Stream, sound: Boolean) {
     var starts by remember { mutableIntStateOf(0) }
     var failures by remember(s.key) { mutableIntStateOf(0) }
     var player by remember { mutableStateOf<ExoPlayer?>(null) }
-    LifecycleEventEffect(Lifecycle.Event.ON_START) { starts++ }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+    LifecycleEventEffect(startEvent()) { starts++ }
+    LifecycleEventEffect(stopEvent()) {
         player?.release()
         player = null
     }
