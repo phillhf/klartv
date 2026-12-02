@@ -48,8 +48,8 @@ private const val PHONE = "w400dp-h860dp-port-xhdpi"
 private const val STORE_PHONE = "w360dp-h640dp-port-xxhdpi" // 1080 × 1920
 private const val STORE_PHONE_LAND = "w640dp-h360dp-land-xxhdpi" // 1920 × 1080
 private const val STORE_TABLET = "w960dp-h600dp-land-xhdpi" // 1920 × 1200
-private const val STORE_CAR_LAND = "w1024dp-h768dp-land-car-mdpi" // 1024 × 768
-private const val STORE_CAR_PORT = "w800dp-h1280dp-port-car-mdpi" // 800 × 1280
+private const val STORE_CAR_LAND = "w683dp-h512dp-land-car-hdpi" // 1024 × 768
+private const val STORE_CAR_PORT = "w533dp-h853dp-port-car-hdpi" // 800 × 1280
 
 /**
  * Rendert die echten Bildschirme mit einem erfundenen Anbieter als PNG (app/build/screenshots).
@@ -202,6 +202,8 @@ class ScreenshotTest {
     fun phone_6_programm() = shoot("phone_6_programm", setup = { it.tab = Tab.GUIDE }, after = { Thread.sleep(1500) })
 
     private fun player(name: String, change: PlayerUi.() -> Unit) {
+        AppSettings.language = "de"
+        I18n.init(RuntimeEnvironment.getApplication())
         val ui = PlayerUi().apply {
             items = listOf(
                 PlayItem("LIVE:c6", "Sport Arena 1", "", live = true, streamId = "c6", image = "demo://logo/Sport Arena 1", archive = true),
