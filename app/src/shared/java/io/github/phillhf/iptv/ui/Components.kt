@@ -344,10 +344,11 @@ fun ChannelCard(
     now: EpgEntry?,
     modifier: Modifier = Modifier,
     onFocused: (() -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit,
 ) {
     Column(modifier) {
-        FocusCard(onClick, Modifier.fillMaxWidth().aspectRatio(16f / 9f), onFocused = onFocused) {
+        FocusCard(onClick, Modifier.fillMaxWidth().aspectRatio(16f / 9f), onFocused = onFocused, onLongClick = onLongClick) {
             Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Klar.SurfaceHigh, Color(0xFF0B1324)))))
             if (!logo.isNullOrBlank()) {
                 AsyncImage(

@@ -79,7 +79,8 @@ sealed interface Tile {
 
 enum class ShelfStyle { WIDE, POSTER, CHANNEL }
 
-data class ShelfData(val title: String, val style: ShelfStyle, val tiles: List<Tile>)
+/** [recent]: Reihe „Zuletzt gesehene Sender“, dort lassen sich Sender per langem Drücken entfernen. */
+data class ShelfData(val title: String, val style: ShelfStyle, val tiles: List<Tile>, val recent: Boolean = false)
 
 /** Was im großen Infobereich steht. */
 data class Spot(
@@ -151,7 +152,7 @@ fun buildShelves(vm: AppViewModel, featured: List<Stream>): List<ShelfData> {
     val favLive = vm.favoriteStreams(Kind.LIVE)
     if (favLive.isNotEmpty()) shelves += ShelfData(t("Deine Sender"), ShelfStyle.CHANNEL, favLive.map { Tile.Item(it) })
     val recentLive = vm.recent.filter { it.startsWith("LIVE:") && !vm.isFavorite(it) }.mapNotNull { live?.byKey?.get(it) }.take(20)
-    if (recentLive.isNotEmpty()) shelves += ShelfData(t("Zuletzt gesehene Sender"), ShelfStyle.CHANNEL, recentLive.map { Tile.Item(it) })
+    if (recentLive.isNotEmpty()) shelves += ShelfData(t("Zuletzt gesehene Sender"), ShelfStyle.CHANNEL, recentLive.map { Tile.Item(it) }, recent = true)
 
     fun posters(title: String, list: List<Stream>) {
         if (list.isNotEmpty()) shelves += ShelfData(title, ShelfStyle.POSTER, list.map { Tile.Item(it) })
@@ -182,6 +183,7 @@ fun ShelfView(vm: AppViewModel, data: ShelfData, side: Dp, wide: Boolean, onFocu
     val context = LocalAppContext.current
     val siblings = remember(data) { data.tiles.mapNotNull { (it as? Tile.Item)?.stream } }
     var menu by remember { mutableStateOf<ContinueEntry?>(null) }
+    var channelMenu by remember { mutableStateOf<Stream?>(null) }
     // Nach dem Entfernen fehlt die Kachel unter dem Fokus, dann übernimmt die auf ihrem Platz
     var refocus by remember { mutableStateOf<Int?>(null) }
     var cardFocused by remember { mutableStateOf(false) }
@@ -198,6 +200,13 @@ fun ShelfView(vm: AppViewModel, data: ShelfData, side: Dp, wide: Boolean, onFocu
             refocus = data.tiles.indexOfFirst { (it as? Tile.Resume)?.entry == entry }.coerceAtLeast(0)
             menu = null
             vm.removeContinue(entry)
+        }
+    }
+    channelMenu?.let { s ->
+        RecentMenu(vm, s, siblings, onDismiss = { channelMenu = null }) {
+            refocus = data.tiles.indexOfFirst { (it as? Tile.Item)?.stream == s }.coerceAtLeast(0)
+            channelMenu = null
+            vm.removeRecent(s.key)
         }
     }
     Shelf(data.title, side) {
@@ -250,6 +259,7 @@ fun ShelfView(vm: AppViewModel, data: ShelfData, side: Dp, wide: Boolean, onFocu
                                 now = currentAndNext(vm.nowEpg[s.id].orEmpty()).first,
                                 modifier = focusHere.width(if (wide) 200.dp else 180.dp),
                                 onFocused = { onFocusTile(tile) },
+                                onLongClick = if (data.recent) ({ channelMenu = s }) else null,
                                 onClick = open,
                             )
                         }
@@ -258,6 +268,28 @@ fun ShelfView(vm: AppViewModel, data: ShelfData, side: Dp, wide: Boolean, onFocu
             }
         }
     }
+}
+
+/** Menü eines Senders in „Zuletzt gesehene Sender“ (lange drücken oder Menütaste). */
+@Composable
+private fun RecentMenu(vm: AppViewModel, s: Stream, siblings: List<Stream>, onDismiss: () -> Unit, onRemove: () -> Unit) {
+    val context = LocalAppContext.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        modifier = Modifier.ignoreHeldKey(),
+        containerColor = Klar.Surface,
+        title = { Text(s.name) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                LabelButton(Icons.Filled.PlayArrow, t("Abspielen")) {
+                    onDismiss()
+                    vm.openStream(context, s, siblings)
+                }
+                LabelButton(Icons.Filled.Delete, t("Aus „Zuletzt gesehen“ entfernen"), onClick = onRemove)
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss, modifier = Modifier.focusRing(Pill)) { Text(t("Abbrechen")) } },
+    )
 }
 
 /** Menü einer Kachel in „Weiterschauen“ (lange drücken oder Menütaste). */

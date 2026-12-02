@@ -191,6 +191,10 @@ class Library(context: AppContext, accountId: String, profileId: String = "") {
         prefs.edit().putString("recent", list.joinToString("\n")).apply()
     }
 
+    fun removeRecent(key: String) {
+        prefs.edit().putString("recent", recent().filter { it != key }.joinToString("\n")).apply()
+    }
+
     fun continueList(): List<ContinueEntry> = runCatching {
         val arr = JSONArray(prefs.getString("continue", "[]"))
         (0 until arr.length()).map { i ->

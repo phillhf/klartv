@@ -1088,6 +1088,15 @@ class AppViewModel(private val app: AppApplication) : BaseViewModel(app) {
         Kind.LIVE -> false to null
     }
 
+    /** Sender aus „Zuletzt gesehene Sender“ nehmen. */
+    fun removeRecent(key: String) {
+        library?.let {
+            it.removeRecent(key)
+            recent = it.recent()
+        }
+        publishHome()
+    }
+
     fun removeContinue(entry: ContinueEntry) {
         library?.let {
             it.removeContinue(entry.key)
