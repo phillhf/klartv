@@ -332,7 +332,7 @@ fun StartScreen(vm: AppViewModel, wide: Boolean) {
     if (movies == null && series == null && live == null) {
         val error = Kind.entries.map { vm.catalog(it) }.filterIsInstance<Load.Error>().firstOrNull()
         if (error != null && Kind.entries.none { vm.catalog(it) is Load.Loading }) {
-            ErrorBox(error.message) { Kind.entries.forEach { vm.ensureLoaded(it, force = true) } }
+            ErrorBox(error.message, onSettings = { vm.tab = Tab.SETTINGS }) { Kind.entries.forEach { vm.ensureLoaded(it, force = true) } }
         } else {
             LoadingBox(t("Lade deine Sender, Filme und Serien …"))
         }

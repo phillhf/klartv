@@ -44,6 +44,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -502,11 +503,17 @@ fun LoadingBox(text: String = t("Lade Inhalte …")) {
 }
 
 @Composable
-fun ErrorBox(message: String, onRetry: () -> Unit) {
+fun ErrorBox(message: String, onSettings: (() -> Unit)? = null, onRetry: () -> Unit) {
     Centered {
         Text(message, textAlign = TextAlign.Center)
         Spacer(Modifier.height(16.dp))
-        Button(onClick = onRetry, modifier = Modifier.focusRing(Pill)) { Text(t("Erneut versuchen")) }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Button(onClick = onRetry, modifier = Modifier.focusRing(Pill)) { Text(t("Erneut versuchen")) }
+            // Auf dem Handy liegen die Einstellungen sonst nur auf der Startseite, die hier fehlt
+            if (onSettings != null) {
+                OutlinedButton(onClick = onSettings, modifier = Modifier.focusRing(Pill)) { Text(t("Einstellungen")) }
+            }
+        }
     }
 }
 
