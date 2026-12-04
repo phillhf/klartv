@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewModelScope
+import io.github.phillhf.iptv.data.AppLog
 import io.github.phillhf.iptv.data.Account
 import io.github.phillhf.iptv.data.AccountStatus
 import io.github.phillhf.iptv.data.AccountStore
@@ -746,11 +747,17 @@ class AppViewModel(private val app: AppApplication) : BaseViewModel(app) {
         jobs[kind]?.cancel()
         catalogs[kind] = Load.Loading
         jobs[kind] = viewModelScope.launch {
+            val started = System.currentTimeMillis()
+            AppLog.info("Lade $kind (${active?.type}) …")
             catalogs[kind] = try {
-                Load.Ready(withContext(Dispatchers.IO) { b.catalog(kind, format) }).also { loadedAt[kind] = System.currentTimeMillis() }
+                val catalog = withContext(Dispatchers.IO) { b.catalog(kind, format) }
+                AppLog.info("$kind geladen: ${catalog.streams.size} Einträge in ${System.currentTimeMillis() - started} ms, ${AppLog.memory()}")
+                Load.Ready(catalog).also { loadedAt[kind] = System.currentTimeMillis() }
             } catch (e: CancellationException) {
+                AppLog.info("$kind abgebrochen nach ${System.currentTimeMillis() - started} ms")
                 throw e
             } catch (e: Throwable) {
+                AppLog.error("$kind nach ${System.currentTimeMillis() - started} ms, ${AppLog.memory()}", e)
                 Load.Error(friendlyError(e))
             }
             if (kind == Kind.LIVE) refreshEpg(force = false)

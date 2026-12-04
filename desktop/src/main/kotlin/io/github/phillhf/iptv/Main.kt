@@ -47,6 +47,7 @@ import io.github.phillhf.iptv.platform.AppUpdates
 import io.github.phillhf.iptv.platform.BackStack
 import io.github.phillhf.iptv.platform.Win32
 import io.github.phillhf.iptv.platform.appIcon
+import io.github.phillhf.iptv.data.AppLog
 import io.github.phillhf.iptv.platform.appVersion
 import io.github.phillhf.iptv.platform.openPrefs
 import io.github.phillhf.iptv.player.PlayerHost
@@ -82,6 +83,12 @@ internal var mainViewModel: AppViewModel? = null
 
 internal fun runApp() {
     val context = AppContext.default
+    AppLog.start(java.io.File(context.dataDir, "protokoll.txt"), "Klar TV $appVersion, Java ${System.getProperty("java.version")}, ${AppLog.memory()}")
+    val previous = Thread.getDefaultUncaughtExceptionHandler()
+    Thread.setDefaultUncaughtExceptionHandler { thread, e ->
+        AppLog.error("Unbehandelt in ${thread.name}, ${AppLog.memory()}", e)
+        previous?.uncaughtException(thread, e)
+    }
     AppSettings.init(context)
     I18n.init(context)
     val vm = AppViewModel(context)
