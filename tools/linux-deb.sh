@@ -16,7 +16,9 @@ else
 fi
 # Menüeintrag: Fehlt der Systemordner (z. B. auf Servern), darf die Installation trotzdem nicht scheitern
 for script in postinst prerm; do
-  [ -f "$work/DEBIAN/$script" ] && sed -i -E 's/^([[:space:]]*xdg-(desktop-menu|icon-resource|mime)[^|]*)$/ || true/' "$work/DEBIAN/$script"
+  if [ -f "$work/DEBIAN/$script" ]; then
+    sed -i -E 's/^([[:space:]]*xdg-(desktop-menu|icon-resource|mime)[^|]*)$/\1 || true/' "$work/DEBIAN/$script"
+  fi
 done
 grep -n "xdg-" "$work/DEBIAN/postinst" || true
 mkdir -p linux
