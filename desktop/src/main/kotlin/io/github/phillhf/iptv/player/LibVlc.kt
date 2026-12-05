@@ -29,6 +29,7 @@ interface LibVlc : Library {
     fun libvlc_media_player_release(player: Pointer)
     fun libvlc_media_player_set_media(player: Pointer, media: Pointer)
     fun libvlc_media_player_get_media(player: Pointer): Pointer?
+    fun libvlc_media_player_get_state(player: Pointer): Int
     fun libvlc_media_player_play(player: Pointer): Int
     fun libvlc_media_player_set_pause(player: Pointer, pause: Int)
     fun libvlc_media_player_stop(player: Pointer)
@@ -112,7 +113,7 @@ object VlcLog {
     @Volatile var detailsUntil = 0L
 
     /** Module, deren Einzelheiten beim Start eines Films zählen: Verbindungen und Anfragen. */
-    private val detailModules = setOf("http", "https", "access", "tls", "gnutls", "prefetch")
+    private val detailModules = setOf("http", "https", "access", "tls", "gnutls", "prefetch", "main", "mkv", "avcodec")
 
     val callback = object : LibVlc.LogCallback {
         override fun invoke(data: Pointer?, level: Int, ctx: Pointer?, fmt: Pointer?, args: Pointer?) {
@@ -124,6 +125,7 @@ object VlcLog {
                 Vlc.lib.libvlc_log_get_context(ctx, module, PointerByReference(), com.sun.jna.ptr.IntByReference())
                 val name = module.value?.getString(0).orEmpty()
                 if (details && name !in detailModules) return
+                // Den Aufbau der MKV-Datei (lange Baumlisten) braucht es nicht
                 val buf = ByteArray(1024)
                 val text = c?.let { lib ->
                     lib.vsnprintf(buf, buf.size.toLong(), fmt, args)
@@ -134,6 +136,7 @@ object VlcLog {
                     level == WARNING -> "Warnung"
                     else -> "Info"
                 }
+                if (details && name == "mkv" && text.trimStart().let { it.startsWith("|") || it.startsWith("+") }) return
                 val line = "VLC $kind [$name] $text"
                 val count = seen.merge(line, 1, Int::plus) ?: 1
                 if (count <= 3 && lines.incrementAndGet() <= MAX_LINES) io.github.phillhf.iptv.data.AppLog.info(line)

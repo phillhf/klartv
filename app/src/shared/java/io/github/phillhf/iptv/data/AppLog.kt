@@ -39,6 +39,8 @@ object AppLog {
     fun clean(text: String): String = text
         .replace(Regex("(username|password)=[^&\\s\"']*", RegexOption.IGNORE_CASE), "$1=***")
         .replace(Regex("/(live|movie|series|timeshift)/[^/\\s]+/[^/\\s]+/"), "/$1/***/***/")
+        // VLC schreibt dieselbe Adresse auch als Windows-Pfad mit Rückstrichen
+        .replace(Regex("""\\(live|movie|series|timeshift)\\[^\\\s]+\\[^\\\s]+\\"""), """\\$1\\***\\***\\""")
         .replace(Regex("//[^/\\s:@]+:[^/\\s@]+@"), "//***:***@")
 
     @Synchronized

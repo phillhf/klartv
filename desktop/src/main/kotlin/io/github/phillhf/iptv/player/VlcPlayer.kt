@@ -287,6 +287,14 @@ class VlcPlayer(maxWidth: Int = 1920, maxHeight: Int = 1080) {
             Thread.sleep(30_000)
             if (loadedAt == started && !ready && !released) AppLog.info("Nach 30 s noch kein Bild, Puffer ${buffered.toInt()} %")
         }.apply { isDaemon = true }.start()
+        // Filme und Folgen: in der ersten Minute alle 5 Sekunden festhalten, wie weit VLC ist (gelesen, verarbeitet, Bilder)
+        if (!item.live) Thread {
+            for (second in 5..60 step 5) {
+                Thread.sleep(5_000)
+                if (loadedAt != started || released) return@Thread
+                AppLog.info("Status nach $second s: ${status()}")
+            }
+        }.apply { isDaemon = true }.start()
         time = positionMs.coerceAtLeast(0)
         length = 0
         ready = false
@@ -388,6 +396,35 @@ class VlcPlayer(maxWidth: Int = 1920, maxHeight: Int = 1080) {
     @Volatile
     private var lastStats = PlaybackStats()
     private val statsBuffer = Memory(64)
+
+    /** Für das Protokoll: Zustand und Zähler von VLC in einer Zeile. */
+    private fun status(): String = runCatching {
+        val state = when (vlc.libvlc_media_player_get_state(player)) {
+            0 -> "nichts"
+            1 -> "öffnet"
+            2 -> "puffert"
+            3 -> "spielt"
+            4 -> "pausiert"
+            5 -> "gestoppt"
+            6 -> "Ende"
+            7 -> "Fehler"
+            else -> "?"
+        }
+        val counts = vlc.libvlc_media_player_get_media(player)?.let { media ->
+            try {
+                val m = Memory(64)
+                // libvlc_media_stats_t: gelesen (0), MKV-Leser (8), entschlüsselte Bilder (24) und Töne (28), gezeigt (32)
+                if (vlc.libvlc_media_get_stats(media, m) != 0) {
+                    "gelesen ${m.getInt(0) / 1024} KB, verarbeitet ${m.getInt(8) / 1024} KB, Bilder ${m.getInt(24)}, Töne ${m.getInt(28)}, gezeigt ${m.getInt(32)}"
+                } else {
+                    "keine Zahlen"
+                }
+            } finally {
+                vlc.libvlc_media_release(media)
+            }
+        } ?: "kein Medium"
+        "$state, $counts, Puffer ${buffered.toInt()} %, Zeit ${time / 1000} s"
+    }.getOrElse { "unbekannt (${it.message})" }
 
     /** Letzte bekannte Werte; holt im Hintergrund schon die nächsten. */
     fun stats(): PlaybackStats {
