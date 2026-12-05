@@ -78,6 +78,60 @@ interface LibVlc : Library {
     interface EventCallback : Callback {
         fun invoke(event: Pointer, data: Pointer?)
     }
+
+    // Meldungen von VLC selbst, fürs Fehlerprotokoll
+    fun libvlc_log_set(vlc: Pointer, callback: LogCallback, data: Pointer?)
+    fun libvlc_log_get_context(ctx: Pointer?, module: PointerByReference, file: PointerByReference, line: com.sun.jna.ptr.IntByReference)
+
+    interface LogCallback : Callback {
+        fun invoke(data: Pointer?, level: Int, ctx: Pointer?, fmt: Pointer?, args: Pointer?)
+    }
+}
+
+/** Nur um VLCs Meldungen (printf-Format mit va_list) in Text zu verwandeln. */
+private interface CLib : Library {
+    fun vsnprintf(buffer: ByteArray, size: Long, format: Pointer, args: Pointer?): Int
+}
+
+/**
+ * Schreibt Warnungen und Fehler von VLC ins Protokoll, etwa „HTTP 403“ oder „Format nicht erkannt“.
+ * Jede Meldung höchstens dreimal, insgesamt begrenzt, damit ein stockender Stream die Datei nicht füllt.
+ */
+object VlcLog {
+    private const val WARNING = 3
+    private const val MAX_LINES = 400
+
+    private val c: CLib? by lazy {
+        runCatching { Native.load(if (io.github.phillhf.iptv.platform.Os.linux) "c" else "msvcrt", CLib::class.java) }.getOrNull()
+    }
+    private val seen = java.util.concurrent.ConcurrentHashMap<String, Int>()
+    private val lines = java.util.concurrent.atomic.AtomicInteger()
+
+    /** Muss erreichbar bleiben, solange VLC lebt; VLC ruft es aus eigenen Threads. */
+    val callback = object : LibVlc.LogCallback {
+        override fun invoke(data: Pointer?, level: Int, ctx: Pointer?, fmt: Pointer?, args: Pointer?) {
+            if (level < WARNING || fmt == null || lines.get() >= MAX_LINES) return
+            runCatching {
+                val buf = ByteArray(1024)
+                val text = c?.let { lib ->
+                    lib.vsnprintf(buf, buf.size.toLong(), fmt, args)
+                    Native.toString(buf, "UTF-8")
+                } ?: fmt.getString(0)
+                val module = PointerByReference()
+                Vlc.lib.libvlc_log_get_context(ctx, module, PointerByReference(), com.sun.jna.ptr.IntByReference())
+                val name = module.value?.getString(0).orEmpty()
+                val line = "VLC ${if (level >= 4) "Fehler" else "Warnung"} [$name] $text"
+                val count = seen.merge(line, 1, Int::plus) ?: 1
+                if (count <= 3 && lines.incrementAndGet() <= MAX_LINES) io.github.phillhf.iptv.data.AppLog.info(line)
+            }
+        }
+    }
+
+    /** Neuer Abspielversuch: Meldungen dürfen wieder erscheinen. */
+    fun reset() {
+        seen.clear()
+        lines.set(0)
+    }
 }
 
 object Vlc {
@@ -115,7 +169,12 @@ object Vlc {
     /** Eine VLC-Instanz je Einstellung; sie bleibt bis zum Programmende bestehen. */
     @Synchronized
     fun instance(options: List<String>): Pointer = instances.getOrPut(options) {
-        lib.libvlc_new(options.size, options.toTypedArray()) ?: throw IllegalStateException("libVLC: ${lib.libvlc_errmsg()}")
+        val vlc = lib.libvlc_new(options.size, options.toTypedArray()) ?: throw IllegalStateException("libVLC: ${lib.libvlc_errmsg()}")
+        runCatching {
+            Native.setCallbackThreadInitializer(VlcLog.callback, com.sun.jna.CallbackThreadInitializer(true, false, "vlc-meldung"))
+            lib.libvlc_log_set(vlc, VlcLog.callback, null)
+        }
+        vlc
     }
 
     fun options(): List<String> {

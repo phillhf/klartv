@@ -15,6 +15,7 @@ import com.sun.jna.Memory
 import com.sun.jna.Native
 import com.sun.jna.Pointer
 import io.github.phillhf.iptv.PlayItem
+import io.github.phillhf.iptv.data.AppLog
 import io.github.phillhf.iptv.data.AppSettings
 import io.github.phillhf.iptv.data.Http
 import org.jetbrains.skia.ColorAlphaType
@@ -187,10 +188,12 @@ class VlcPlayer(maxWidth: Int = 1920, maxHeight: Int = 1080) {
             if (released) return
             when (event.getInt(0)) {
                 Vlc.EVENT_BUFFERING -> {
+                    buffered = event.getFloat(16)
                     val active = event.getFloat(16) < 100f
                     ui { listener?.onBuffering(active) }
                 }
                 Vlc.EVENT_PLAYING -> {
+                    if (!ready) AppLog.info("Läuft nach ${since()} ms")
                     playing = true
                     run {
                         vlc.libvlc_media_player_set_rate(player, speed)
@@ -221,6 +224,7 @@ class VlcPlayer(maxWidth: Int = 1920, maxHeight: Int = 1080) {
                     run { if (!textChosen) vlc.libvlc_video_set_spu(player, -1) }
                 }
                 Vlc.EVENT_END -> {
+                    if (!ready) AppLog.info("Ende ohne Bild nach ${since()} ms")
                     playing = false
                     ended = true
                     ui {
@@ -229,6 +233,7 @@ class VlcPlayer(maxWidth: Int = 1920, maxHeight: Int = 1080) {
                     }
                 }
                 Vlc.EVENT_ERROR -> {
+                    AppLog.info("VLC meldet Fehler nach ${since()} ms")
                     playing = false
                     ended = true
                     ui { listener?.onError() }
@@ -256,7 +261,27 @@ class VlcPlayer(maxWidth: Int = 1920, maxHeight: Int = 1080) {
         }
     }
 
+    /** Für das Protokoll: wann der aktuelle Stream gestartet wurde. */
+    @Volatile
+    private var loadedAt = 0L
+
+    @Volatile
+    private var buffered = 0f
+
+    private fun since() = System.currentTimeMillis() - loadedAt
+
     fun load(item: PlayItem, positionMs: Long) {
+        VlcLog.reset()
+        val started = System.currentTimeMillis()
+        loadedAt = started
+        buffered = 0f
+        val ext = item.url.substringBefore('?').substringAfterLast('/').substringAfterLast('.', "").take(8)
+        AppLog.info("Abspielen ${if (item.live) "live" else "Datei"} ${ext.ifEmpty { "-" }}: ${item.url}${if (positionMs > 0) " ab ${positionMs / 1000} s" else ""}")
+        // Kommt nach 30 Sekunden noch kein Bild, festhalten, wie weit VLC gekommen ist
+        Thread {
+            Thread.sleep(30_000)
+            if (loadedAt == started && !ready && !released) AppLog.info("Nach 30 s noch kein Bild, Puffer ${buffered.toInt()} %")
+        }.apply { isDaemon = true }.start()
         time = positionMs.coerceAtLeast(0)
         length = 0
         ready = false
