@@ -277,6 +277,11 @@ class VlcPlayer(maxWidth: Int = 1920, maxHeight: Int = 1080) {
         buffered = 0f
         val ext = item.url.substringBefore('?').substringAfterLast('/').substringAfterLast('.', "").take(8)
         AppLog.info("Abspielen ${if (item.live) "live" else "Datei"} ${ext.ifEmpty { "-" }}: ${item.url}${if (positionMs > 0) " ab ${positionMs / 1000} s" else ""}")
+        // Viele Anbieter erlauben nur eine Verbindung: Läuft gerade noch ein anderer Player (Vorschau, Kachel)?
+        val others = synchronized(alive) { alive.filter { it !== this && it.playing } }
+        if (others.isNotEmpty()) AppLog.info("Gleichzeitig laufen noch ${others.size} andere Player")
+        // Bei Filmen und Serien die ersten 60 Sekunden genau mitschreiben: welche Anfragen VLC stellt
+        if (!item.live) VlcLog.detailsUntil = started + 60_000
         // Kommt nach 30 Sekunden noch kein Bild, festhalten, wie weit VLC gekommen ist
         Thread {
             Thread.sleep(30_000)
@@ -292,13 +297,26 @@ class VlcPlayer(maxWidth: Int = 1920, maxHeight: Int = 1080) {
             vlc.libvlc_media_player_stop(player)
             ready = false
             lastStats = PlaybackStats()
-            val media = vlc.libvlc_media_new_location(Vlc.instance(Vlc.options()), item.url) ?: return@run
+            // Filme und Folgen vom Anbieter über den Vermittler: immer nur eine Verbindung (siehe VodRelay)
+            val address = if (relayed(item)) VodRelay.url(item.url) else item.url
+            val media = vlc.libvlc_media_new_location(Vlc.instance(Vlc.options()), address) ?: return@run
             vlc.libvlc_media_add_option(media, ":http-user-agent=${Http.USER_AGENT}")
             if (positionMs > 0) vlc.libvlc_media_add_option(media, ":start-time=${positionMs / 1000}")
             vlc.libvlc_media_player_set_media(player, media)
             vlc.libvlc_media_release(media)
             vlc.libvlc_media_player_play(player)
         }
+    }
+
+    /** Nicht für Live-TV und nicht für Adressen auf diesem Rechner (Aufnahmen vom Netzlaufwerk). */
+    private fun relayed(item: PlayItem): Boolean {
+        if (item.live) return false
+        val u = item.url.lowercase()
+        if (!u.startsWith("http://") && !u.startsWith("https://")) return false
+        val host = runCatching { java.net.URI(item.url).host.orEmpty().lowercase() }.getOrDefault("")
+        // Tests spielen einen Anbieter auf 127.0.0.1 nach
+        if (System.getProperty("klartv.relayLocal") == "true") return host.isNotEmpty()
+        return host.isNotEmpty() && host != "127.0.0.1" && host != "localhost" && host != "[::1]"
     }
 
     fun play() = run {

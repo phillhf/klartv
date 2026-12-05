@@ -105,6 +105,7 @@ tasks.test {
     systemProperty("klartv.data", layout.buildDirectory.dir("testdaten").get().asFile.path)
     systemProperty("klartv.window", System.getProperty("klartv.window", ""))
     systemProperty("klartv.testVideo", System.getProperty("klartv.testVideo", ""))
+    systemProperty("klartv.testMkv", System.getProperty("klartv.testMkv", ""))
     testLogging {
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
         showStandardStreams = true

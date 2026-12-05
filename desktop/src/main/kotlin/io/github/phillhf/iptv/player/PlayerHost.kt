@@ -42,9 +42,19 @@ object PlayerHost {
     var setFullscreen: (Boolean) -> Unit = {}
     var setMini: (Boolean) -> Unit = {}
 
+    private var lastOpen = 0L
+    private var lastKey: String? = null
+
     fun open() {
         val items = PlaybackQueue.items
         if (items.isEmpty()) return
+        // Doppelklick: denselben Eintrag nicht gleich noch einmal starten. Das wäre eine zweite Verbindung zum
+        // Anbieter, und viele lassen nur eine zu.
+        val key = items.getOrNull(PlaybackQueue.startIndex)?.key
+        val now = System.currentTimeMillis()
+        if (session != null && key == lastKey && now - lastOpen < 2_000) return
+        lastOpen = now
+        lastKey = key
         val current = session
         if (current != null) current.replace(items, PlaybackQueue.startIndex) else session = PlayerSession(items, PlaybackQueue.startIndex)
     }

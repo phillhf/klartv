@@ -108,19 +108,33 @@ object VlcLog {
     private val lines = java.util.concurrent.atomic.AtomicInteger()
 
     /** Muss erreichbar bleiben, solange VLC lebt; VLC ruft es aus eigenen Threads. */
+    /** Bis hierhin (Zeitpunkt) auch Einzelheiten zu Verbindungen und Dateiformat mitschreiben. */
+    @Volatile var detailsUntil = 0L
+
+    /** Module, deren Einzelheiten beim Start eines Films zählen: Verbindungen und Anfragen. */
+    private val detailModules = setOf("http", "https", "access", "tls", "gnutls", "prefetch")
+
     val callback = object : LibVlc.LogCallback {
         override fun invoke(data: Pointer?, level: Int, ctx: Pointer?, fmt: Pointer?, args: Pointer?) {
-            if (level < WARNING || fmt == null || lines.get() >= MAX_LINES) return
+            if (fmt == null || lines.get() >= MAX_LINES) return
+            val details = level < WARNING
+            if (details && System.currentTimeMillis() > detailsUntil) return
             runCatching {
+                val module = PointerByReference()
+                Vlc.lib.libvlc_log_get_context(ctx, module, PointerByReference(), com.sun.jna.ptr.IntByReference())
+                val name = module.value?.getString(0).orEmpty()
+                if (details && name !in detailModules) return
                 val buf = ByteArray(1024)
                 val text = c?.let { lib ->
                     lib.vsnprintf(buf, buf.size.toLong(), fmt, args)
                     Native.toString(buf, "UTF-8")
                 } ?: fmt.getString(0)
-                val module = PointerByReference()
-                Vlc.lib.libvlc_log_get_context(ctx, module, PointerByReference(), com.sun.jna.ptr.IntByReference())
-                val name = module.value?.getString(0).orEmpty()
-                val line = "VLC ${if (level >= 4) "Fehler" else "Warnung"} [$name] $text"
+                val kind = when {
+                    level >= 4 -> "Fehler"
+                    level == WARNING -> "Warnung"
+                    else -> "Info"
+                }
+                val line = "VLC $kind [$name] $text"
                 val count = seen.merge(line, 1, Int::plus) ?: 1
                 if (count <= 3 && lines.incrementAndGet() <= MAX_LINES) io.github.phillhf.iptv.data.AppLog.info(line)
             }
