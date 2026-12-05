@@ -25,21 +25,27 @@ object VodRelay {
     private val random = SecureRandom()
     private val token = ByteArray(16).also { random.nextBytes(it) }.joinToString("") { "%02x".format(it) }
 
-    /** Ziele der letzten Aufrufe; ältere fallen weg. */
-    private val targets: MutableMap<String, String> = Collections.synchronizedMap(object : LinkedHashMap<String, String>() {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>?) = size > 50
+    /**
+     * Ein Abspielvorgang: seine Adresse und die eine Verbindung zum Anbieter. Mehrere Player (Mehrfachansicht)
+     * haben je einen eigenen und stören sich nicht.
+     */
+    private class Channel(val target: String) {
+        var generation = 0L
+        var upstream: HttpURLConnection? = null
+        var client: Socket? = null
+    }
+
+    /** Vorgänge der letzten Aufrufe; ältere fallen weg. */
+    private val channels: MutableMap<String, Channel> = Collections.synchronizedMap(object : LinkedHashMap<String, Channel>() {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Channel>?) = size > 50
     })
 
     private var socket: ServerSocket? = null
-    private val lock = Any()
-    private var generation = 0L
-    private var upstream: HttpURLConnection? = null
-    private var client: Socket? = null
 
     /** Lokale Adresse, über die VLC [target] abspielt. */
     fun url(target: String): String {
         val id = ByteArray(8).also { random.nextBytes(it) }.joinToString("") { "%02x".format(it) }
-        targets[id] = target
+        channels[id] = Channel(target)
         val name = URLEncoder.encode(target.substringBefore('?').substringAfterLast('/').ifEmpty { "video" }, "UTF-8").replace("+", "%20")
         return "http://127.0.0.1:${port()}/$token/$id/$name"
     }
@@ -68,30 +74,30 @@ object VodRelay {
         val out = c.getOutputStream()
         fun answer(status: String) = out.write("HTTP/1.1 $status\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray())
         val parts = request.getOrNull(1).orEmpty().split('/')
-        val target = if (parts.getOrNull(1) == token) targets[parts.getOrNull(2)] else null
-        if (target == null || (method != "GET" && method != "HEAD")) return answer("404 Not Found")
+        val ch = if (parts.getOrNull(1) == token) channels[parts.getOrNull(2)] else null
+        if (ch == null || (method != "GET" && method != "HEAD")) return answer("404 Not Found")
 
-        // Nur eine Verbindung zum Anbieter: die bisherige zuerst schließen
+        // Nur eine Verbindung zum Anbieter je Abspielvorgang: die bisherige zuerst schließen
         val mine: Long
-        synchronized(lock) {
-            upstream?.disconnect()
-            client?.let { old -> if (old !== c) runCatching { old.close() } }
-            upstream = null
-            client = c
-            mine = ++generation
+        synchronized(ch) {
+            ch.upstream?.disconnect()
+            ch.client?.let { old -> if (old !== c) runCatching { old.close() } }
+            ch.upstream = null
+            ch.client = c
+            mine = ++ch.generation
         }
         val started = System.currentTimeMillis()
-        val conn = open(target, range) { synchronized(lock) { generation != mine } }
+        val conn = open(ch.target, range) { synchronized(ch) { ch.generation != mine } }
         if (conn == null) {
             AppLog.info("Vermittler: Anbieter nicht erreichbar (Bereich ${range ?: "alles"})")
             return answer("502 Bad Gateway")
         }
-        synchronized(lock) {
-            if (generation != mine) {
+        synchronized(ch) {
+            if (ch.generation != mine) {
                 conn.disconnect()
                 return
             }
-            upstream = conn
+            ch.upstream = conn
         }
         try {
             val code = conn.responseCode
@@ -116,9 +122,9 @@ object VodRelay {
         } catch (_: IOException) {
             // VLC hat gespult oder aufgehört: gewollt
         } finally {
-            synchronized(lock) {
-                if (upstream === conn) upstream = null
-                if (client === c) client = null
+            synchronized(ch) {
+                if (ch.upstream === conn) ch.upstream = null
+                if (ch.client === c) ch.client = null
             }
             conn.disconnect()
         }
