@@ -21,6 +21,7 @@ import io.github.phillhf.iptv.platform.LocalAppContext
 import io.github.phillhf.iptv.platform.isTv
 import io.github.phillhf.iptv.platform.openUrl
 import io.github.phillhf.iptv.t
+import io.github.phillhf.iptv.transfer.Transfer
 import io.github.phillhf.iptv.transfer.TransferState
 import io.github.phillhf.iptv.transfer.TransferType
 import io.github.phillhf.iptv.transfer.Transfers
@@ -44,6 +45,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarBorder
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -51,6 +53,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -180,10 +183,16 @@ private fun DownloadButton(key: String, onClick: () -> Unit) {
         x.total > 0 -> t("Lädt … %1 %", (x.progress * 100).toInt())
         else -> t("Wartet …")
     }
+    var confirm by remember { mutableStateOf(false) }
     OutlinedButton(
         onClick = {
-            ask()
-            onClick()
+            // Läuft schon: nachfragen, ob abbrechen
+            if (x?.active == true) {
+                confirm = true
+            } else {
+                ask()
+                onClick()
+            }
         },
         modifier = Modifier.focusRing(Pill),
     ) {
@@ -191,6 +200,25 @@ private fun DownloadButton(key: String, onClick: () -> Unit) {
         Spacer(Modifier.width(8.dp))
         Text(label, color = Klar.Text)
     }
+    if (confirm && x != null) CancelDownloadDialog(x) { confirm = false }
+}
+
+/** „Download abbrechen?“: hält an und löscht, was schon geladen ist. */
+@Composable
+private fun CancelDownloadDialog(x: Transfer, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Klar.Surface,
+        title = { Text(t("Download abbrechen?")) },
+        text = { Text(t("Der bisher geladene Teil von „%1“ wird gelöscht.", x.subtitle ?: x.title)) },
+        confirmButton = {
+            TextButton(onClick = {
+                Transfers.remove(x)
+                onDismiss()
+            }, modifier = Modifier.focusRing(Pill)) { Text(t("Abbrechen und löschen")) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss, modifier = Modifier.focusRing(Pill)) { Text(t("Weiter laden")) } },
+    )
 }
 
 @Composable
@@ -425,13 +453,19 @@ fun SeriesScreen(vm: AppViewModel, stream: Stream) {
 private fun EpisodeDownload(key: String, onClick: () -> Unit) {
     val ask = rememberNotificationPermission()
     val x = Transfers.find(key, TransferType.DOWNLOAD)
+    var confirm by remember { mutableStateOf(false) }
     Box(contentAlignment = Alignment.Center) {
         RoundButton(if (x?.state == TransferState.DONE) Icons.Filled.DownloadDone else Icons.Filled.Download, t("Herunterladen")) {
-            ask()
-            onClick()
+            if (x?.active == true) {
+                confirm = true
+            } else {
+                ask()
+                onClick()
+            }
         }
         if (x?.active == true) CircularProgressIndicator(progress = { x.progress }, modifier = Modifier.size(44.dp), color = Klar.Accent, strokeWidth = 2.dp)
     }
+    if (confirm && x != null) CancelDownloadDialog(x) { confirm = false }
 }
 
 @Composable

@@ -30,7 +30,11 @@ class MainActivity : ComponentActivity() {
         setContent {
             val vm: AppViewModel = viewModel()
             LaunchedEffect(Unit) { openFrom(intent, vm) }
-            KlarTheme { App(vm) }
+            KlarTheme {
+                App(vm)
+                // Einmal beim ersten Start: wofür Benachrichtigungen gebraucht werden
+                io.github.phillhf.iptv.ui.NotificationIntro()
+            }
         }
     }
 
@@ -45,6 +49,12 @@ class MainActivity : ComponentActivity() {
             intent.data = null
             vm.syncFromLink = true
             vm.openSync(link)
+            return
+        }
+        // Aus der Benachrichtigung eines Downloads: Mediathek zeigen
+        if (intent?.getBooleanExtra(OPEN_MEDIA, false) == true) {
+            intent.removeExtra(OPEN_MEDIA)
+            vm.showMedia()
             return
         }
         val account = intent?.getStringExtra(ACCOUNT) ?: return
@@ -62,6 +72,7 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val CHANNEL = "reminder_channel"
         const val ACCOUNT = "reminder_account"
+        const val OPEN_MEDIA = "open_media"
     }
 }
 

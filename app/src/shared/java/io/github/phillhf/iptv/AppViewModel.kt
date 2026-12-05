@@ -1203,6 +1203,13 @@ class AppViewModel(private val app: AppApplication) : BaseViewModel(app) {
     fun back() {
         if (stack.size > 1) stack.removeAt(stack.lastIndex)
     }
+
+    /** Zur Mediathek, auch wenn gerade eine Film- oder Serienseite offen ist (aus der Download-Benachrichtigung). */
+    fun showMedia() {
+        stack.clear()
+        stack.add(Screen.Home)
+        tab = Tab.MEDIA
+    }
 }
 
 /** So viele Farben gibt es für Profile (ui/Profiles.kt). */

@@ -147,6 +147,10 @@ internal fun TileVideo(s: Stream, sound: Boolean) {
 @Composable
 fun rememberNotificationPermission(): () -> Unit = {}
 
+/** Gegenstück zu Android: Am PC gibt es dazu nichts einzustellen. */
+@Composable
+fun NotificationSettingHint() = Unit
+
 fun openExactAlarmSettings(@Suppress("UNUSED_PARAMETER") context: AppContext) = Unit
 
 private object LocalFolders {

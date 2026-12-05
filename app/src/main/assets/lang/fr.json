@@ -475,5 +475,17 @@
  "Dabei gehen auch deine Anbieter mit Zugangsdaten an das Gerät mit der Adresse %1. Nur senden, wenn du den Code selbst auf deinem Gerät angezeigt hast.": "Tes fournisseurs, identifiants compris, seront aussi envoyés à l’appareil à l’adresse %1. N’envoie que si tu as affiché le code toi-même sur ton appareil.",
  "Senden": "Envoyer",
  "Die Antwort des Servers ist zu groß.": "La réponse du serveur est trop volumineuse.",
- "Ein Teil der Aufnahme ist ungewöhnlich groß. Abgebrochen.": "Une partie de l’enregistrement est anormalement volumineuse. Annulé."
+ "Ein Teil der Aufnahme ist ungewöhnlich groß. Abgebrochen.": "Une partie de l’enregistrement est anormalement volumineuse. Annulé.",
+ "noch %1 Sek.": "encore %1 s",
+ "noch %1 Std. %2 Min.": "encore %1 h %2 min",
+ "Download abbrechen?": "Annuler le téléchargement ?",
+ "Der bisher geladene Teil von „%1“ wird gelöscht.": "La partie déjà téléchargée de « %1 » sera supprimée.",
+ "Abbrechen und löschen": "Annuler et supprimer",
+ "Weiter laden": "Continuer",
+ "Benachrichtigungen erlauben?": "Autoriser les notifications ?",
+ "Damit zeigt Klar TV, wie weit Downloads und Aufnahmen sind, und sie laufen weiter, wenn die App zu ist. Android fragt gleich einmal nach, danach bleibt es gespeichert.": "Klar TV affiche ainsi la progression des téléchargements et enregistrements, qui continuent quand l’app est fermée. Android demande une seule fois, puis le choix est enregistré.",
+ "Weiter": "Continuer",
+ "Nicht jetzt": "Pas maintenant",
+ "Benachrichtigungen sind aus. Downloads und Aufnahmen laufen trotzdem, du siehst aber keinen Fortschritt und kannst sie nur hier in der App anhalten.": "Les notifications sont désactivées. Téléchargements et enregistrements continuent, mais sans affichage de la progression ; tu ne peux les arrêter que dans l’app.",
+ "Benachrichtigungen einschalten": "Activer les notifications"
 }

@@ -475,5 +475,17 @@
  "Dabei gehen auch deine Anbieter mit Zugangsdaten an das Gerät mit der Adresse %1. Nur senden, wenn du den Code selbst auf deinem Gerät angezeigt hast.": "Sağlayıcıların giriş bilgileriyle birlikte %1 adresindeki cihaza da gönderilir. Yalnızca kodu kendi cihazında kendin gösterdiysen gönder.",
  "Senden": "Gönder",
  "Die Antwort des Servers ist zu groß.": "Sunucu yanıtı çok büyük.",
- "Ein Teil der Aufnahme ist ungewöhnlich groß. Abgebrochen.": "Kaydın bir bölümü olağandışı büyük. İptal edildi."
+ "Ein Teil der Aufnahme ist ungewöhnlich groß. Abgebrochen.": "Kaydın bir bölümü olağandışı büyük. İptal edildi.",
+ "noch %1 Sek.": "%1 sn kaldı",
+ "noch %1 Std. %2 Min.": "%1 sa %2 dk kaldı",
+ "Download abbrechen?": "İndirme iptal edilsin mi?",
+ "Der bisher geladene Teil von „%1“ wird gelöscht.": "“%1” için şimdiye kadar indirilen kısım silinecek.",
+ "Abbrechen und löschen": "İptal et ve sil",
+ "Weiter laden": "İndirmeye devam et",
+ "Benachrichtigungen erlauben?": "Bildirimlere izin verilsin mi?",
+ "Damit zeigt Klar TV, wie weit Downloads und Aufnahmen sind, und sie laufen weiter, wenn die App zu ist. Android fragt gleich einmal nach, danach bleibt es gespeichert.": "Klar TV bununla indirme ve kayıtların ilerlemesini gösterir; uygulama kapalıyken de devam ederler. Android bir kez sorar, sonra seçim kaydedilir.",
+ "Weiter": "Devam",
+ "Nicht jetzt": "Şimdi değil",
+ "Benachrichtigungen sind aus. Downloads und Aufnahmen laufen trotzdem, du siehst aber keinen Fortschritt und kannst sie nur hier in der App anhalten.": "Bildirimler kapalı. İndirme ve kayıtlar yine de çalışır, ancak ilerlemeyi göremezsin ve onları yalnızca uygulamada durdurabilirsin.",
+ "Benachrichtigungen einschalten": "Bildirimleri aç"
 }

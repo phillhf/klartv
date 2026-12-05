@@ -475,5 +475,17 @@
  "Dabei gehen auch deine Anbieter mit Zugangsdaten an das Gerät mit der Adresse %1. Nur senden, wenn du den Code selbst auf deinem Gerät angezeigt hast.": "Verranno inviati anche i tuoi provider con i dati di accesso al dispositivo con indirizzo %1. Invia solo se hai mostrato tu il codice sul tuo dispositivo.",
  "Senden": "Invia",
  "Die Antwort des Servers ist zu groß.": "La risposta del server è troppo grande.",
- "Ein Teil der Aufnahme ist ungewöhnlich groß. Abgebrochen.": "Una parte della registrazione è insolitamente grande. Annullato."
+ "Ein Teil der Aufnahme ist ungewöhnlich groß. Abgebrochen.": "Una parte della registrazione è insolitamente grande. Annullato.",
+ "noch %1 Sek.": "ancora %1 s",
+ "noch %1 Std. %2 Min.": "ancora %1 h %2 min",
+ "Download abbrechen?": "Annullare il download?",
+ "Der bisher geladene Teil von „%1“ wird gelöscht.": "La parte già scaricata di «%1» verrà eliminata.",
+ "Abbrechen und löschen": "Annulla ed elimina",
+ "Weiter laden": "Continua a scaricare",
+ "Benachrichtigungen erlauben?": "Consentire le notifiche?",
+ "Damit zeigt Klar TV, wie weit Downloads und Aufnahmen sind, und sie laufen weiter, wenn die App zu ist. Android fragt gleich einmal nach, danach bleibt es gespeichert.": "Così Klar TV mostra l’avanzamento di download e registrazioni, che continuano anche ad app chiusa. Android lo chiede una volta, poi la scelta resta salvata.",
+ "Weiter": "Continua",
+ "Nicht jetzt": "Non ora",
+ "Benachrichtigungen sind aus. Downloads und Aufnahmen laufen trotzdem, du siehst aber keinen Fortschritt und kannst sie nur hier in der App anhalten.": "Le notifiche sono disattivate. Download e registrazioni funzionano comunque, ma non vedi l’avanzamento e puoi fermarli solo qui nell’app.",
+ "Benachrichtigungen einschalten": "Attiva le notifiche"
 }

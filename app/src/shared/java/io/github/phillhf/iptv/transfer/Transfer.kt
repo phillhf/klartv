@@ -24,6 +24,8 @@ data class Transfer(
     val error: String? = null,
     /** Film, Serie oder Sender, zu dem der Eintrag gehört; entscheidet über die Kindersicherung. */
     val parentKey: String = key,
+    /** Bytes je Sekunde beim Laden; wird nicht gespeichert. */
+    val speed: Long = 0,
 ) {
     val progress: Float get() = if (total > 0) (bytes.toFloat() / total).coerceIn(0f, 1f) else 0f
     val active: Boolean get() = state == TransferState.RUNNING || state == TransferState.QUEUED

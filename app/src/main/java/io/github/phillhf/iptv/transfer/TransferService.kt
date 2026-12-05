@@ -45,6 +45,12 @@ class TransferService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // „Abbrechen“ aus der Benachrichtigung: Download weg samt Teildatei, Aufnahme behält, was schon da ist
+        if (intent?.action == ACTION_CANCEL) {
+            Transfers.list.firstOrNull { it.id == intent.getStringExtra(EXTRA_ID) }?.let { x ->
+                if (x.type == TransferType.DOWNLOAD) Transfers.remove(x) else Transfers.stop(x)
+            }
+        }
         val type = if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC else 0
         try {
             ServiceCompat.startForeground(this, 1, notification(), type)
@@ -103,11 +109,19 @@ class TransferService : Service() {
         Transfers.update(item.id) { it.copy(state = TransferState.RUNNING, error = null) }
         thread(name = "transfer-${item.id.take(6)}") {
             var lastReport = 0L
+            var lastBytes = -1L
+            var speed = 0.0
             val loader = Loader({ item.id in cancelled }) { bytes, total ->
                 val now = System.currentTimeMillis()
                 if (now - lastReport > 700) {
+                    // Geschwindigkeit, geglättet, damit die Anzeige nicht springt
+                    if (lastBytes in 0..bytes && lastReport > 0) {
+                        val current = (bytes - lastBytes) * 1000.0 / (now - lastReport)
+                        speed = if (speed == 0.0) current else speed * 0.7 + current * 0.3
+                    }
+                    lastBytes = bytes
                     lastReport = now
-                    Transfers.update(item.id, persist = false) { it.copy(bytes = bytes, total = total) }
+                    Transfers.update(item.id, persist = false) { it.copy(bytes = bytes, total = total, speed = speed.toLong()) }
                 }
             }
             val (store, name) = Stores.resolve(item.file)
@@ -144,7 +158,12 @@ class TransferService : Service() {
     private fun notification(): Notification {
         val active = Transfers.list.filter { it.state == TransferState.RUNNING }
         val first = active.firstOrNull()
-        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        // Antippen öffnet die Mediathek mit allen Downloads und Aufnahmen
+        val open = PendingIntent.getActivity(
+            this, 0,
+            Intent(this, MainActivity::class.java).putExtra(MainActivity.OPEN_MEDIA, true).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
         val b = NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentIntent(open)
@@ -153,11 +172,21 @@ class TransferService : Service() {
             .setContentTitle(if (first?.type == TransferType.RECORD) t("Aufnahme läuft") else t("Download läuft"))
             .setContentText(listOfNotNull(first?.title, if (active.size > 1) "+${active.size - 1}" else null).joinToString(" "))
         if (first != null && first.total > 0) b.setProgress(100, (first.progress * 100).toInt(), false)
+        if (first != null) {
+            val cancel = PendingIntent.getService(
+                this, 1,
+                Intent(this, TransferService::class.java).setAction(ACTION_CANCEL).putExtra(EXTRA_ID, first.id),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            b.addAction(0, if (first.type == TransferType.RECORD) t("Aufnahme beenden") else t("Abbrechen"), cancel)
+        }
         return b.build()
     }
 
     companion object {
         private const val CHANNEL = "transfers"
+        private const val ACTION_CANCEL = "io.github.phillhf.iptv.CANCEL_TRANSFER"
+        private const val EXTRA_ID = "id"
         private val cancelled: MutableSet<String> = Collections.newSetFromMap(ConcurrentHashMap())
 
         fun cancel(id: String) {

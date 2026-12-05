@@ -182,11 +182,19 @@ object Transfers {
         update(item.id) { it.copy(state = TransferState.RUNNING, error = null) }
         thread(name = "transfer-${item.id.take(6)}", isDaemon = true) {
             var lastReport = 0L
+            var lastBytes = -1L
+            var speed = 0.0
             val loader = Loader({ item.id in cancelled }) { bytes, total ->
                 val now = System.currentTimeMillis()
                 if (now - lastReport > 700) {
+                    // Geschwindigkeit, geglättet, damit die Anzeige nicht springt
+                    if (lastBytes in 0..bytes && lastReport > 0) {
+                        val current = (bytes - lastBytes) * 1000.0 / (now - lastReport)
+                        speed = if (speed == 0.0) current else speed * 0.7 + current * 0.3
+                    }
+                    lastBytes = bytes
                     lastReport = now
-                    update(item.id, persist = false) { it.copy(bytes = bytes, total = total) }
+                    update(item.id, persist = false) { it.copy(bytes = bytes, total = total, speed = speed.toLong()) }
                 }
             }
             val (store, name) = Stores.resolve(item.file)

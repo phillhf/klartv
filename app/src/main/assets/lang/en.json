@@ -475,5 +475,17 @@
  "Dabei gehen auch deine Anbieter mit Zugangsdaten an das Gerät mit der Adresse %1. Nur senden, wenn du den Code selbst auf deinem Gerät angezeigt hast.": "This also sends your providers including login details to the device at %1. Only send if you displayed the code on your own device.",
  "Senden": "Send",
  "Die Antwort des Servers ist zu groß.": "The server response is too large.",
- "Ein Teil der Aufnahme ist ungewöhnlich groß. Abgebrochen.": "Part of the recording is unusually large. Cancelled."
+ "Ein Teil der Aufnahme ist ungewöhnlich groß. Abgebrochen.": "Part of the recording is unusually large. Cancelled.",
+ "noch %1 Sek.": "%1 s left",
+ "noch %1 Std. %2 Min.": "%1 h %2 min left",
+ "Download abbrechen?": "Cancel download?",
+ "Der bisher geladene Teil von „%1“ wird gelöscht.": "The part of “%1” downloaded so far will be deleted.",
+ "Abbrechen und löschen": "Cancel and delete",
+ "Weiter laden": "Keep downloading",
+ "Benachrichtigungen erlauben?": "Allow notifications?",
+ "Damit zeigt Klar TV, wie weit Downloads und Aufnahmen sind, und sie laufen weiter, wenn die App zu ist. Android fragt gleich einmal nach, danach bleibt es gespeichert.": "Klar TV uses them to show the progress of downloads and recordings, which keep running when the app is closed. Android will ask once, then your choice is saved.",
+ "Weiter": "Continue",
+ "Nicht jetzt": "Not now",
+ "Benachrichtigungen sind aus. Downloads und Aufnahmen laufen trotzdem, du siehst aber keinen Fortschritt und kannst sie nur hier in der App anhalten.": "Notifications are off. Downloads and recordings still run, but you won’t see their progress and can only stop them here in the app.",
+ "Benachrichtigungen einschalten": "Turn on notifications"
 }

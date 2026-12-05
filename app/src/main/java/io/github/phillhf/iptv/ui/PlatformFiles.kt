@@ -21,11 +21,15 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -50,9 +54,69 @@ fun rememberNotificationPermission(): () -> Unit {
     val context = LocalContext.current
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
     return {
-        if (Transfers.needsNotificationPermission(context)) {
+        // Nur einmal überhaupt fragen, nicht bei jedem Download; abgelehnt ist abgelehnt (Hinweis in den Einstellungen)
+        if (Transfers.needsNotificationPermission(context) && !notificationAsked(context)) {
+            markNotificationAsked(context)
             runCatching { launcher.launch(Manifest.permission.POST_NOTIFICATIONS) }
         }
+    }
+}
+
+private fun permissionPrefs(context: Context) = context.getSharedPreferences("permissions", Context.MODE_PRIVATE)
+
+private fun notificationAsked(context: Context) = permissionPrefs(context).getBoolean("notificationAsked", false)
+
+private fun markNotificationAsked(context: Context) = permissionPrefs(context).edit().putBoolean("notificationAsked", true).apply()
+
+/** Beim ersten Start einmal erklären, wofür, und dann Android fragen lassen. Die Antwort merkt sich Android. */
+@Composable
+fun NotificationIntro() {
+    val context = LocalContext.current
+    var show by remember { mutableStateOf(Transfers.needsNotificationPermission(context) && !notificationAsked(context)) }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    if (!show) return
+    fun done() {
+        markNotificationAsked(context)
+        show = false
+    }
+    AlertDialog(
+        onDismissRequest = { done() },
+        containerColor = Klar.Surface,
+        title = { Text(t("Benachrichtigungen erlauben?")) },
+        text = {
+            Text(t("Damit zeigt Klar TV, wie weit Downloads und Aufnahmen sind, und sie laufen weiter, wenn die App zu ist. Android fragt gleich einmal nach, danach bleibt es gespeichert."))
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                done()
+                runCatching { launcher.launch(Manifest.permission.POST_NOTIFICATIONS) }
+            }, modifier = Modifier.focusRing(Pill)) { Text(t("Weiter")) }
+        },
+        dismissButton = { TextButton(onClick = { done() }, modifier = Modifier.focusRing(Pill)) { Text(t("Nicht jetzt")) } },
+    )
+}
+
+/** In den Einstellungen: Sind Benachrichtigungen aus, ein Hinweis mit Knopf zur passenden Android-Seite. */
+@Composable
+fun NotificationSettingHint() {
+    val context = LocalContext.current
+    var needed by remember { mutableStateOf(Transfers.needsNotificationPermission(context)) }
+    // Nach der Rückkehr aus den Android-Einstellungen neu nachsehen
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { needed = Transfers.needsNotificationPermission(context) }
+    if (!needed) return
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) {
+        Text(
+            t("Benachrichtigungen sind aus. Downloads und Aufnahmen laufen trotzdem, du siehst aber keinen Fortschritt und kannst sie nur hier in der App anhalten."),
+            style = MaterialTheme.typography.bodySmall,
+        )
+        OutlinedButton(onClick = {
+            runCatching {
+                context.startActivity(
+                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            }
+        }, modifier = Modifier.focusRing(Pill)) { Text(t("Benachrichtigungen einschalten")) }
     }
 }
 

@@ -93,10 +93,26 @@ private fun describe(x: Transfer): String {
         TransferState.RUNNING -> if (x.type == TransferType.RECORD) {
             t("Nimmt auf bis %1", clockTime(x.endAt)) + " · " + formatSize(x.bytes)
         } else {
-            formatSize(x.bytes) + if (x.total > 0) " / ${formatSize(x.total)}" else ""
+            listOfNotNull(
+                formatSize(x.bytes) + if (x.total > 0) " / ${formatSize(x.total)}" else "",
+                // Zeigt, ob der Anbieter bremst
+                if (x.speed > 0) formatSize(x.speed) + "/s" else null,
+                remaining(x),
+            ).joinToString(" · ")
         }
         TransferState.DONE -> listOfNotNull(formatSize(x.bytes), if (x.type == TransferType.RECORD) time.format(Date(x.startAt)) else null, x.error).joinToString(" · ")
         TransferState.FAILED -> t("Fehlgeschlagen: %1", t(x.error ?: "unbekannt"))
+    }
+}
+
+/** Restzeit beim aktuellen Tempo, z. B. „noch 12 Min.“. */
+private fun remaining(x: Transfer): String? {
+    if (x.speed <= 0 || x.total <= x.bytes) return null
+    val seconds = (x.total - x.bytes) / x.speed
+    return when {
+        seconds < 60 -> t("noch %1 Sek.", seconds)
+        seconds < 3600 -> t("noch %1 Min.", (seconds + 59) / 60)
+        else -> t("noch %1 Std. %2 Min.", seconds / 3600, (seconds % 3600) / 60)
     }
 }
 

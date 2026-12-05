@@ -229,7 +229,10 @@ fun SettingsScreen(vm: AppViewModel) {
 
         if (canAutostart(context)) Section(t("Beim Einschalten")) { AutostartSettings() }
 
-        Section(t("Speicherort für Aufnahmen und Downloads")) { StorageSettings() }
+        Section(t("Speicherort für Aufnahmen und Downloads")) {
+            NotificationSettingHint()
+            StorageSettings()
+        }
 
         Section(t("Untertitel")) {
             SwitchRow(t("Untertitel einschalten"), t("Wählt beim Start die bevorzugte Sprache."), AppSettings.subtitlesOn) { AppSettings.subtitlesOn = it }
