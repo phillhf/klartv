@@ -276,7 +276,9 @@ class VlcPlayer(maxWidth: Int = 1920, maxHeight: Int = 1080) {
         loadedAt = started
         buffered = 0f
         val ext = item.url.substringBefore('?').substringAfterLast('/').substringAfterLast('.', "").take(8)
-        AppLog.info("Abspielen ${if (item.live) "live" else "Datei"} ${ext.ifEmpty { "-" }}: ${item.url}${if (positionMs > 0) " ab ${positionMs / 1000} s" else ""}")
+        // Mit Titel, damit man den Film im Protokoll wiederfindet
+        val name = listOfNotNull(item.title.takeIf { it.isNotBlank() }, item.subtitle?.takeIf { it.isNotBlank() }).joinToString(" – ")
+        AppLog.info("Abspielen ${if (item.live) "live" else "Datei"} ${ext.ifEmpty { "-" }} „$name“: ${item.url}${if (positionMs > 0) " ab ${positionMs / 1000} s" else ""}")
         // Viele Anbieter erlauben nur eine Verbindung: Läuft gerade noch ein anderer Player (Vorschau, Kachel)?
         val others = synchronized(alive) { alive.filter { it !== this && it.playing } }
         if (others.isNotEmpty()) AppLog.info("Gleichzeitig laufen noch ${others.size} andere Player")
