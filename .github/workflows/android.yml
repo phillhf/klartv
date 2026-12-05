@@ -29,6 +29,8 @@ jobs:
       # Freigabe im Netz für den Test der Aufnahmen auf ein Netzlaufwerk
       - name: Samba-Freigabe
         run: |
+          # Paketliste des Rechners ist manchmal veraltet (404 beim Laden)
+          sudo apt-get update -qq > /dev/null
           sudo apt-get install -y -qq samba > /dev/null
           sudo mkdir -p /srv/klartv && sudo chmod 777 /srv/klartv
           sudo useradd -M -s /usr/sbin/nologin klartv || true
