@@ -100,6 +100,10 @@ object Vlc {
     }
 
     val lib: LibVlc by lazy {
+        // Linux: VLC aus dem System (Paket libvlc5, bringt das .deb als Abhängigkeit mit)
+        if (io.github.phillhf.iptv.platform.Os.linux) {
+            return@lazy Native.load("libvlc.so.5", LibVlc::class.java, mapOf(Library.OPTION_STRING_ENCODING to "UTF-8"))
+        }
         NativeLibrary.addSearchPath("libvlc", folder.path)
         // libvlc.dll findet libvlccore.dll nur, wenn sie schon geladen ist
         System.load(File(folder, "libvlccore.dll").absolutePath)

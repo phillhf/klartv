@@ -49,7 +49,7 @@ object Transfers {
         timer.start()
     }
 
-    fun folder(): File = File(System.getProperty("klartv.videos") ?: (System.getProperty("user.home") + "\\Videos\\Klar TV")).apply { mkdirs() }
+    fun folder(): File = (System.getProperty("klartv.videos")?.let(::File) ?: File(File(System.getProperty("user.home"), "Videos"), "Klar TV")).apply { mkdirs() }
 
     fun find(key: String, type: TransferType): Transfer? = list.firstOrNull { it.key == key && it.type == type }
 

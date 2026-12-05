@@ -39,7 +39,13 @@ import java.io.File
 import java.io.InputStream
 import java.net.URI
 
-// Was der gemeinsame Code vom System braucht, für Windows. Das Gegenstück für Android liegt in app/src/main.
+// Was der gemeinsame Code vom System braucht, für Windows und Linux. Das Gegenstück für Android liegt in app/src/main.
+
+/** Dieselbe App läuft unter Windows und Linux; nur wenige Stellen unterscheiden sich. */
+object Os {
+    val linux: Boolean = System.getProperty("os.name").orEmpty().lowercase().contains("linux")
+    val windows: Boolean = !linux
+}
 
 /** Stellvertreter für Androids Context: Datenordner und Systemaufrufe. */
 class AppContext(val dataDir: File) {
@@ -60,8 +66,13 @@ class AppContext(val dataDir: File) {
 
     companion object {
         val default: AppContext by lazy {
-            val base = System.getProperty("klartv.data") ?: ((System.getenv("LOCALAPPDATA") ?: System.getProperty("user.home")) + "\\Klar TV")
-            AppContext(File(base))
+            val home = System.getProperty("user.home")
+            val base = System.getProperty("klartv.data")?.let(::File) ?: if (Os.linux) {
+                File(System.getenv("XDG_DATA_HOME")?.takeIf { it.isNotBlank() } ?: "$home/.local/share", "klartv")
+            } else {
+                File(System.getenv("LOCALAPPDATA") ?: home, "Klar TV")
+            }
+            AppContext(base)
         }
     }
 }
@@ -88,7 +99,9 @@ fun AppContext.openAsset(path: String): InputStream =
 fun AppContext.openUrl(url: String) {
     // Nur Webseiten: Adressen kommen zum Teil vom Anbieter
     if (!url.startsWith("https://") && !url.startsWith("http://")) return
-    runCatching { Desktop.getDesktop().browse(URI(url)) }
+    val ok = runCatching { Desktop.getDesktop().browse(URI(url)) }.isSuccess
+    // Nicht jede Linux-Oberfläche unterstützt den Java-Weg
+    if (!ok && Os.linux) runCatching { ProcessBuilder("xdg-open", url).start() }
 }
 
 /** Unter Windows schaut eine Uhr alle paar Sekunden nach; das geht nur, solange Klar TV offen ist. */

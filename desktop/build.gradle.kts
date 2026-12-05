@@ -1,3 +1,4 @@
+import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import java.net.URI
 import java.security.MessageDigest
 import java.util.zip.ZipFile
@@ -7,6 +8,9 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.compose.desktop)
 }
+
+// Gebaut wird unter Windows (Setup) und unter Linux (.deb); VLC bringt nur die Windows-Fassung selbst mit
+val onWindows = System.getProperty("os.name").startsWith("Windows")
 
 // Eine Versionsnummer für alle Fassungen
 val appVersion = Regex("versionName = \"([^\"]+)\"").find(file("../app/build.gradle.kts").readText())!!.groupValues[1]
@@ -34,7 +38,7 @@ java {
 sourceSets.main { resources.srcDir("../app/src/main/assets") }
 
 dependencies {
-    implementation(compose.desktop.windows_x64)
+    implementation(compose.desktop.currentOs)
     implementation(libs.desktop.material3)
     implementation(libs.desktop.icons)
     implementation(libs.desktop.lifecycle.compose)
@@ -90,10 +94,10 @@ val vlc by tasks.registering {
     }
 }
 
-tasks.matching { it.name == "prepareAppResources" }.configureEach { dependsOn(vlc) }
+if (onWindows) tasks.matching { it.name == "prepareAppResources" }.configureEach { dependsOn(vlc) }
 
 tasks.test {
-    dependsOn(vlc)
+    if (onWindows) dependsOn(vlc)
     systemProperty("compose.application.resources.dir", layout.buildDirectory.dir("appResources/windows-x64").get().asFile.path)
     systemProperty("klartv.out", layout.buildDirectory.dir("bilder").get().asFile.path)
     // Adresse eines Films für den VLC-Test, sonst wird er übersprungen
@@ -119,6 +123,16 @@ compose.desktop {
             modules("java.sql", "java.naming", "java.management", "jdk.unsupported", "jdk.crypto.ec", "jdk.localedata")
             appResourcesRootDir.set(layout.buildDirectory.dir("appResources"))
             windows { iconFile.set(file("icon.ico")) }
+            // Linux: .deb nach /opt/klartv; libVLC kommt aus dem System (Abhängigkeit trägt release.yml nach)
+            targetFormats(TargetFormat.Deb)
+            linux {
+                packageName = "klartv"
+                iconFile.set(file("icon.png"))
+                debMaintainer = "phillhf <181326255+phillhf@users.noreply.github.com>"
+                menuGroup = "AudioVideo;Video;Player"
+                appCategory = "video"
+                shortcut = true
+            }
         }
     }
 }

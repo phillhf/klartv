@@ -14,7 +14,7 @@ import java.io.File
 import java.util.concurrent.TimeUnit
 
 /**
- * Updates der Windows-App: schaut beim Start und einmal am Tag bei GitHub nach und fragt dann, ob installiert werden soll.
+ * Updates der Windows- und Linux-App: schaut beim Start und einmal am Tag bei GitHub nach und fragt dann, ob installiert werden soll.
  * Installiert wird nur ein Setup mit gültiger Signatur des Release-Schlüssels.
  */
 object AppUpdates {
@@ -70,7 +70,7 @@ object AppUpdates {
         checking = true
         status = t("Suche nach Updates …")
         try {
-            val r = Updater.latest("Windows-Setup.exe")
+            val r = Updater.latest(if (Os.linux) "Linux.deb" else "Windows-Setup.exe")
             if (r != null && Updater.newer(r.version, appVersion)) {
                 status = t("Klar TV %1 ist da", r.version)
                 // „Später“ gilt bis zum nächsten Start; von Hand gesucht wird wieder gefragt
@@ -104,8 +104,12 @@ object AppUpdates {
                 val dir = File(AppContext.default.dataDir, "updates")
                 dir.listFiles()?.forEach { it.delete() }
                 val setup = Updater.download(r, dir) { done, total -> if (total > 0) progress = (done * 100 / total).toInt().coerceIn(0, 100) }
-                // Ohne Rückfragen, aber mit Fortschrittsfenster; das Setup startet Klar TV danach wieder
-                ProcessBuilder(setup.path, "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-", "/CLOSEAPPLICATIONS", "/RELAUNCH=1").start()
+                if (Os.linux) {
+                    installDeb(setup)
+                } else {
+                    // Ohne Rückfragen, aber mit Fortschrittsfenster; das Setup startet Klar TV danach wieder
+                    ProcessBuilder(setup.path, "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-", "/CLOSEAPPLICATIONS", "/RELAUNCH=1").start()
+                }
                 withContext(Dispatchers.Main) { quit() }
             } catch (e: Exception) {
                 failure = t("Update fehlgeschlagen: %1", e.message ?: e.javaClass.simpleName)
@@ -113,5 +117,25 @@ object AppUpdates {
                 progress = -1
             }
         }
+    }
+
+    /**
+     * Linux: Das geprüfte Paket mit apt installieren. pkexec fragt dabei im Fenster nach dem Passwort.
+     * Danach startet Klar TV neu, sobald diese Instanz beendet ist.
+     */
+    private fun installDeb(deb: File) {
+        val p = ProcessBuilder("pkexec", "apt-get", "install", "-y", "--allow-downgrades", deb.absolutePath)
+            .redirectErrorStream(true)
+            .start()
+        val output = p.inputStream.bufferedReader().readText()
+        val code = p.waitFor()
+        when (code) {
+            0 -> Unit
+            // 126: Passwortabfrage abgebrochen, 127: nicht berechtigt
+            126, 127 -> throw IllegalStateException(t("Installation abgebrochen."))
+            else -> throw IllegalStateException(output.lines().lastOrNull { it.isNotBlank() } ?: "apt-get $code")
+        }
+        val launcher = System.getProperty("jpackage.app-path")?.takeIf { File(it).canExecute() } ?: "/opt/klartv/bin/KlarTV"
+        ProcessBuilder("setsid", "sh", "-c", "sleep 2; exec \"$0\"", launcher).start()
     }
 }

@@ -45,6 +45,7 @@ import io.github.phillhf.iptv.data.Reminders
 import io.github.phillhf.iptv.platform.AppContext
 import io.github.phillhf.iptv.platform.AppUpdates
 import io.github.phillhf.iptv.platform.BackStack
+import io.github.phillhf.iptv.platform.Os
 import io.github.phillhf.iptv.platform.Win32
 import io.github.phillhf.iptv.platform.appIcon
 import io.github.phillhf.iptv.data.AppLog
@@ -123,17 +124,30 @@ internal fun runApp() {
         ) {
             LaunchedEffect(Unit) {
                 window.minimumSize = Dimension(360, 220)
-                Win32.darkTitleBar(window)
+                if (Os.windows) Win32.darkTitleBar(window)
             }
             LaunchedEffect(Unit) {
                 var before: Win32.Before? = null
+                // Linux: Vollbild über den Fenstermanager
+                var linuxBefore: WindowPlacement? = null
                 PlayerHost.setFullscreen = { on ->
-                    val old = before
-                    if (on && old == null) {
-                        before = Win32.enterFullscreen(window)
-                    } else if (!on && old != null) {
-                        Win32.leaveFullscreen(window, old)
-                        before = null
+                    if (Os.linux) {
+                        val old = linuxBefore
+                        if (on && old == null) {
+                            linuxBefore = state.placement
+                            state.placement = WindowPlacement.Fullscreen
+                        } else if (!on && old != null) {
+                            state.placement = old
+                            linuxBefore = null
+                        }
+                    } else {
+                        val old = before
+                        if (on && old == null) {
+                            before = Win32.enterFullscreen(window)
+                        } else if (!on && old != null) {
+                            Win32.leaveFullscreen(window, old)
+                            before = null
+                        }
                     }
                     PlayerHost.session?.ui?.fullscreen = on
                 }
@@ -177,6 +191,7 @@ internal fun runApp() {
                                     loading -> t("Lade Update … %1 %", AppUpdates.progress)
                                     AppUpdates.failure != null -> AppUpdates.failure!!
                                     else -> t("Installiert ist %1. Das Update dauert etwa eine Minute, danach startet Klar TV neu.", appVersion) +
+                                        (if (Os.linux) "\n\n" + t("Linux fragt dabei nach deinem Passwort.") else "") +
                                         if (Transfers.busy) "\n\n" + t("Ein Download oder eine Aufnahme läuft noch und wird dabei beendet.") else ""
                                 },
                             )
@@ -207,7 +222,15 @@ internal fun runApp() {
             LaunchedEffect(playing, Transfers.busy) {
                 // Bildschirm an lassen, solange etwas läuft; bei Aufnahmen nur den Rechner wach halten
                 while (playing || Transfers.busy) {
-                    Win32.keepAwake(screen = playing)
+                    if (Os.windows) {
+                        Win32.keepAwake(screen = playing)
+                    } else {
+                        // Linux: Ruhezustand für die nächsten 35 Sekunden sperren, beim Abspielen auch den Bildschirmschoner
+                        runCatching {
+                            ProcessBuilder("systemd-inhibit", "--what=sleep:idle", "--who=Klar TV", "--why=Wiedergabe oder Aufnahme", "sleep", "35").start()
+                        }
+                        if (playing) runCatching { ProcessBuilder("xdg-screensaver", "reset").start() }
+                    }
                     delay(30_000)
                 }
             }
@@ -341,7 +364,7 @@ private fun onlyInstance(): Boolean = try {
         lockFile = f
         true
     } else {
-        Win32.showWindow(TITLE)
+        if (Os.windows) Win32.showWindow(TITLE)
         false
     }
 } catch (e: java.io.IOException) {
