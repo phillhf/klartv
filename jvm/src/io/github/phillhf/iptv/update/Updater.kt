@@ -40,8 +40,11 @@ object Updater {
     data class Release(val version: String, val file: String, val url: String, val sigUrl: String, val size: Long, val sha256: String?)
 
     /** Neueste Version mit der Datei „KlarTV-<Version>-<suffix>“, z. B. suffix = "Windows-Setup.exe". */
-    fun latest(suffix: String, api: String = RELEASES): Release? {
-        val o = JSONObject(String(fetch(api, 1_000_000), Charsets.UTF_8))
+    fun latest(suffix: String, api: String = RELEASES): Release? = parse(String(fetch(api, 1_000_000), Charsets.UTF_8), suffix)
+
+    /** Wertet die Antwort von GitHub aus; getrennt, damit Tests sie ohne Netz prüfen können. */
+    fun parse(json: String, suffix: String): Release? {
+        val o = JSONObject(json)
         if (o.optBoolean("draft") || o.optBoolean("prerelease")) return null
         val version = o.optString("tag_name").removePrefix("v")
         if (!Regex("""\d+(\.\d+){1,3}""").matches(version)) return null
@@ -53,7 +56,8 @@ object Updater {
             val a = assets.getJSONObject(i)
             when (a.optString("name")) {
                 name -> exe = a
-                "$name.sig" -> sig = a
+                // Signatur über Dateinamen und Inhalt: Die Version im Namen ist mit geprüft
+                "$name.vsig" -> sig = a
             }
         }
         if (exe == null || sig == null) return null
@@ -110,7 +114,7 @@ object Updater {
                 }
             }
             if (r.sha256 != null && sha256(part) != r.sha256) throw IOException("Update beschädigt (Prüfsumme)")
-            if (!verify(part, sig)) throw IOException("Update nicht echt (Signatur passt nicht)")
+            if (!verify(part, sig, name = r.file)) throw IOException("Update nicht echt (Signatur passt nicht)")
             target.delete()
             if (!part.renameTo(target)) throw IOException("Update ließ sich nicht ablegen")
             return target
@@ -120,9 +124,14 @@ object Updater {
         }
     }
 
-    fun verify(file: File, signature: ByteArray, key: PublicKey = publicKey): Boolean = runCatching {
+    /** [name] gesetzt: Signatur über Dateiname, Null-Byte und Inhalt (.vsig), sonst nur über den Inhalt (.sig). */
+    fun verify(file: File, signature: ByteArray, key: PublicKey = publicKey, name: String? = null): Boolean = runCatching {
         val s = Signature.getInstance("SHA256withRSA")
         s.initVerify(key)
+        if (name != null) {
+            s.update(name.toByteArray(Charsets.UTF_8))
+            s.update(0.toByte())
+        }
         file.inputStream().use { input ->
             val buf = ByteArray(64 * 1024)
             while (true) {

@@ -470,5 +470,10 @@
  "keine": "aucun",
  "%1 Std.": "%1 h",
  "Klar TV – Lieblingssender": "Klar TV – Chaînes favorites",
- "Aus „Zuletzt gesehen“ entfernen": "Retirer de « Récemment regardées »"
+ "Aus „Zuletzt gesehen“ entfernen": "Retirer de « Récemment regardées »",
+ "Stand an „%1“ senden?": "Envoyer les données à « %1 » ?",
+ "Dabei gehen auch deine Anbieter mit Zugangsdaten an das Gerät mit der Adresse %1. Nur senden, wenn du den Code selbst auf deinem Gerät angezeigt hast.": "Tes fournisseurs, identifiants compris, seront aussi envoyés à l’appareil à l’adresse %1. N’envoie que si tu as affiché le code toi-même sur ton appareil.",
+ "Senden": "Envoyer",
+ "Die Antwort des Servers ist zu groß.": "La réponse du serveur est trop volumineuse.",
+ "Ein Teil der Aufnahme ist ungewöhnlich groß. Abgebrochen.": "Une partie de l’enregistrement est anormalement volumineuse. Annulé."
 }

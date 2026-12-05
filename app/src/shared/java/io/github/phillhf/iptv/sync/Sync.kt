@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import io.github.phillhf.iptv.data.AccountStore
 import io.github.phillhf.iptv.data.Library
+import io.github.phillhf.iptv.data.readLimited
 import io.github.phillhf.iptv.data.ProfileStore
 import io.github.phillhf.iptv.platform.AppContext
 import io.github.phillhf.iptv.platform.openPrefs
@@ -41,6 +42,9 @@ import kotlin.concurrent.thread
 object SyncData {
     /** Gehört zum Gerät und bleibt beim Abgleich, wie es ist. */
     private val deviceOnly = setOf("matchFrameRate", "storeTarget", "diagnostics", "autostart", "lastChannel")
+
+    /** Verlauf je Anbieter und Profil, siehe Library.prefsName. */
+    private val LIBRARY = Regex("library_[A-Za-z0-9_-]{1,64}(@[A-Za-z0-9_-]{1,64})?")
 
     private fun names(context: AppContext): List<String> {
         val profiles = ProfileStore(context).all()
@@ -84,7 +88,8 @@ object SyncData {
         if (root.optInt("version") != 1) throw IOException(t("Die andere App ist zu alt oder zu neu. Bitte beide aktualisieren."))
         val prefs = root.getJSONObject("prefs")
         val before = names(context)
-        val incoming = prefs.keys().asSequence().toList().filter { it == "settings" || it == "accounts" || it == "profiles" || it.startsWith("library_") }
+        // Namen werden zu Dateinamen: nur bekannte Muster, nie Pfade
+        val incoming = prefs.keys().asSequence().toList().filter { it == "settings" || it == "accounts" || it == "profiles" || LIBRARY.matches(it) }
         for (n in incoming) {
             val p = context.openPrefs(n)
             val keep = if (n == "settings") p.all.filterKeys { it in deviceOnly } else emptyMap()
@@ -122,6 +127,9 @@ object SyncData {
         (before - incoming.toSet()).filter { it.startsWith("library_") }.forEach { n -> context.openPrefs(n).edit().clear().commit() }
     }
 }
+
+/** Größter Stand, der beim Abgleich angenommen wird. */
+const val MAX_DATA = 30_000_000
 
 /** Verschlüsselt mit dem Schlüssel aus dem QR-Code (AES-GCM). */
 object SyncCrypto {
@@ -166,13 +174,23 @@ data class SyncLink(val hosts: List<String>, val port: Int, val token: String, v
             if (u.scheme != "klartv" || u.host != "sync") return null
             val q = u.rawQuery.split('&').associate { it.substringBefore('=') to URLDecoder.decode(it.substringAfter('=', ""), "UTF-8") }
             SyncLink(
-                hosts = q.getValue("h").split(',').filter { it.isNotBlank() },
+                // Nur Geräte im eigenen Netz: Ein fremder Code soll Zugangsdaten nicht ins Internet schicken können
+                hosts = q.getValue("h").split(',').filter { it.isNotBlank() }.also { h -> require(h.isNotEmpty() && h.all(::isLocalAddress)) },
                 port = q.getValue("p").toInt(),
                 token = q.getValue("t").also { require(it.matches(Regex("[0-9a-f]{32}"))) },
                 key = Base64.getUrlDecoder().decode(q.getValue("k")).also { require(it.size == 32) },
                 device = q["n"].orEmpty(),
             )
         }.getOrNull()
+
+        /** IPv4-Adresse als Zahl (kein Name, also keine Namensauflösung) im eigenen Netz oder auf diesem Gerät. */
+        fun isLocalAddress(host: String): Boolean {
+            val p = host.split('.')
+            if (p.size != 4) return false
+            val n = p.map { it.toIntOrNull()?.takeIf { v -> v in 0..255 && it == v.toString() } ?: return false }
+            return n[0] == 10 || n[0] == 127 || (n[0] == 172 && n[1] in 16..31) || (n[0] == 192 && n[1] == 168) ||
+                (n[0] == 169 && n[1] == 254)
+        }
     }
 }
 
@@ -226,7 +244,7 @@ class SyncHost(private val context: AppContext, private val device: String) {
         }
         val path = request.getOrNull(1).orEmpty()
         if (path != "/$token/push" && path != "/$token/pull") return answer("404 Not Found")
-        if (expired || used || length > 30_000_000) return answer("410 Gone")
+        if (expired || used || length > MAX_DATA) return answer("410 Gone")
         // Ohne Anbieter nichts herausgeben: Das andere Gerät würde sonst seinen Stand durch einen leeren ersetzen
         if (path.endsWith("/pull") && AccountStore(context).all().isEmpty()) return answer("409 Conflict")
         used = true
@@ -343,7 +361,7 @@ object SyncClient {
             if (c.responseCode == 410) throw IOException(t("Der Code ist abgelaufen. Bitte neu anzeigen lassen."))
             if (c.responseCode == 409) throw IOException(t("Auf dem anderen Gerät ist noch kein Anbieter eingerichtet. Bitte von hier dorthin senden."))
             if (c.responseCode != 200) throw IOException(t("Das andere Gerät meldet Fehler %1.", c.responseCode))
-            val data = SyncCrypto.decrypt(link.key, c.inputStream.use { it.readBytes() })
+            val data = SyncCrypto.decrypt(link.key, c.inputStream.use { it.readLimited(MAX_DATA) { t("Unvollständige Daten.") } })
             SyncData.import(context, data)
             return SyncData.device(data)
         } finally {

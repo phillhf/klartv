@@ -178,6 +178,6 @@ jobs:
           cp "$RUNNER_TEMP/windows/KlarTV-$VERSION-Windows-Setup.exe" .
           cp "$RUNNER_TEMP/windows/KlarTV-$VERSION-Windows-Server-Setup.exe" .
           cp "$RUNNER_TEMP/windows/KlarTV-$VERSION-Linux.deb" .
-          cp "$RUNNER_TEMP"/windows/*.sig .
+          cp "$RUNNER_TEMP"/windows/*.sig "$RUNNER_TEMP"/windows/*.vsig .
           sed "s/@V@/$VERSION/g" .github/release-notes.md > "$RUNNER_TEMP/notes.md"
-          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "Klar TV $VERSION" --generate-notes --notes-file "$RUNNER_TEMP/notes.md" KlarTV-"$VERSION"*.aab KlarTV-"$VERSION"*.apk KlarTV-"$VERSION"*.exe KlarTV-"$VERSION"*.exe.sig KlarTV-"$VERSION"-Linux.deb KlarTV-"$VERSION"-Linux.deb.sig
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "Klar TV $VERSION" --generate-notes --notes-file "$RUNNER_TEMP/notes.md" KlarTV-"$VERSION"*.aab KlarTV-"$VERSION"*.apk KlarTV-"$VERSION"*.exe KlarTV-"$VERSION"*.exe.sig KlarTV-"$VERSION"*.exe.vsig KlarTV-"$VERSION"-Linux.deb KlarTV-"$VERSION"-Linux.deb.sig KlarTV-"$VERSION"-Linux.deb.vsig

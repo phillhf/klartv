@@ -61,12 +61,15 @@ class Auth(context: AppContext) {
     private val fails = ConcurrentHashMap<String, Fails>()
     private val recentFails = ArrayDeque<Long>()
 
-    /** Sekunden, die [client] noch warten muss; 0 = darf es versuchen. */
+    /**
+     * Sekunden, die [client] noch warten muss; 0 = darf es versuchen.
+     * [local] = aus dem eigenen Netz: Die Sperre für alle gilt dann nicht, sonst könnte ein Angreifer den Besitzer aussperren.
+     */
     @Synchronized
-    fun waitSeconds(client: String, now: Long = System.currentTimeMillis()): Long {
+    fun waitSeconds(client: String, local: Boolean = false, now: Long = System.currentTimeMillis()): Long {
         // Viele Fehlversuche von überall: alle zehn Minuten warten lassen
         while (recentFails.isNotEmpty() && now - recentFails.first() > 10 * 60_000L) recentFails.removeFirst()
-        val global = if (recentFails.size >= 30) recentFails.first() + 10 * 60_000L else 0L
+        val global = if (!local && recentFails.size >= 30) recentFails.first() + 10 * 60_000L else 0L
         val local = fails[client]?.until ?: 0L
         val until = maxOf(global, local)
         return if (until > now) (until - now) / 1000 + 1 else 0

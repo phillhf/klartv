@@ -164,19 +164,36 @@ private fun Remote(vm: AppViewModel, link: SyncLink) {
     var busy by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<String?>(null) }
     var confirmPull by remember { mutableStateOf(false) }
+    var confirmPush by remember { mutableStateOf(false) }
     ServerPermission("http://" + link.hosts.first())
+    if (confirmPush) {
+        // Es gehen Zugangsdaten raus: sagen, wohin
+        AlertDialog(
+            onDismissRequest = { confirmPush = false },
+            containerColor = Klar.Surface,
+            title = { Text(t("Stand an „%1“ senden?", link.device.ifEmpty { link.hosts.first() })) },
+            text = { Text(t("Dabei gehen auch deine Anbieter mit Zugangsdaten an das Gerät mit der Adresse %1. Nur senden, wenn du den Code selbst auf deinem Gerät angezeigt hast.", link.hosts.first())) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmPush = false
+                        busy = true
+                        result = t("Bitte auf dem anderen Gerät bestätigen …")
+                        scope.launch {
+                            result = runCatching { withContext(Dispatchers.IO) { SyncClient.push(context, link, deviceName(context)) } }
+                                .fold({ if (it) t("Fertig, das andere Gerät hat den Stand übernommen.") else t("Auf dem anderen Gerät abgelehnt.") }, { friendlyError(it) })
+                            busy = false
+                        }
+                    },
+                    modifier = Modifier.focusRing(Pill),
+                ) { Text(t("Senden")) }
+            },
+            dismissButton = { TextButton(onClick = { confirmPush = false }, modifier = Modifier.focusRing(Pill)) { Text(t("Abbrechen")) } },
+        )
+    }
     Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(t("Verbunden mit „%1“", link.device.ifEmpty { t("anderes Gerät") }), style = MaterialTheme.typography.titleLarge)
-        LabelButton(Icons.Filled.Upload, t("Stand von hier dorthin senden")) {
-            if (busy) return@LabelButton
-            busy = true
-            result = t("Bitte auf dem anderen Gerät bestätigen …")
-            scope.launch {
-                result = runCatching { withContext(Dispatchers.IO) { SyncClient.push(context, link, deviceName(context)) } }
-                    .fold({ if (it) t("Fertig, das andere Gerät hat den Stand übernommen.") else t("Auf dem anderen Gerät abgelehnt.") }, { friendlyError(it) })
-                busy = false
-            }
-        }
+        LabelButton(Icons.Filled.Upload, t("Stand von hier dorthin senden")) { if (!busy) confirmPush = true }
         LabelButton(Icons.Filled.Download, t("Stand von dort hierher holen")) { if (!busy) confirmPull = true }
         if (busy) CircularProgressIndicator(color = Klar.Accent)
         result?.let { Text(it, color = Klar.Accent) }

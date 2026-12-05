@@ -51,17 +51,19 @@ object Os {
 class AppContext(val dataDir: File) {
     init {
         dataDir.mkdirs()
+        // Linux: Zugangsdaten, Protokoll und Updates nur für den eigenen Benutzer
+        if (Os.linux) runCatching { java.nio.file.Files.setPosixFilePermissions(dataDir.toPath(), java.nio.file.attribute.PosixFilePermissions.fromString("rwx------")) }
     }
 
     private val open = HashMap<String, Prefs>()
 
     @Synchronized
-    fun prefs(name: String): Prefs = open.getOrPut(name) { Prefs(File(dataDir, "$name.dat")) }
+    fun prefs(name: String): Prefs = open.getOrPut(name) { Prefs(prefsFile(dataDir, name)) }
 
     @Synchronized
     fun delete(name: String) {
         open.remove(name)
-        File(dataDir, "$name.dat").delete()
+        prefsFile(dataDir, name).delete()
     }
 
     companion object {

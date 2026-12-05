@@ -151,6 +151,24 @@ class ServerTest {
         // Ein anderer Besucher ist davon nicht betroffen
         assertEquals(200, request("/api/login", JSONObject().put("user", "Phill").put("password", "geheim123"), mapOf("Cf-Connecting-IP" to "198.51.100.8")).statusCode())
         assertTrue(cookie.isNotEmpty() && cookie != saved)
+        // Ändernde Aktionen nie per einfachem Aufruf, auch angemeldet nicht
+        assertEquals(405, request("/api/update/install").statusCode())
+        assertEquals(405, request("/api/logout").statusCode())
+        assertEquals(200, request("/api/state").statusCode())
+    }
+
+    @Test
+    fun b2_onlyNetworkAddressesPlayed() {
+        // Senderlisten dürfen den Dienst nicht an Dateien auf diesem Rechner lassen
+        val media = Media(File(System.getProperty("klartv.tools") ?: "tools"))
+        for (u in listOf("file:///C:/Windows/win.ini", "C:\\Windows\\win.ini", "concat:a.ts|b.ts", "subfile:,start,0,end,10,:file.ts")) {
+            assertTrue(u, runCatching { media.probe(u, false) }.exceptionOrNull() is java.io.IOException)
+        }
+        // Bild-Umweg: nichts im Heimnetz oder auf diesem Rechner
+        val images = Images(File(System.getProperty("klartv.data"), "bilder-test"))
+        for (u in listOf("http://192.168.178.1/a.png", "http://10.0.0.1/a.png", "http://169.254.169.254/latest", "http://localhost/a.png", "http://[::1]/a.png", "file:///C:/a.png")) {
+            assertEquals(u, "Ungültige Adresse", runCatching { images.get(u) }.exceptionOrNull()?.message)
+        }
     }
 
     @Test

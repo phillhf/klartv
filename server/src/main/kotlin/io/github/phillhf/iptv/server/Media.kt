@@ -36,9 +36,10 @@ class Media(private val tools: File) {
 
     /** Liest Bild- und Tonspuren. Eine Stunde zwischengespeichert, denn jede Probe ist eine Verbindung zum Anbieter. */
     fun probe(url: String, live: Boolean): Probe {
+        checkAddress(url)
         probes[url]?.let { if (System.currentTimeMillis() - it.time < 3_600_000L) return it.probe }
         val cmd = listOf(
-            ffprobe.path, "-v", "error", "-user_agent", Http.USER_AGENT,
+            ffprobe.path, "-v", "error", "-protocol_whitelist", PROTOCOLS, "-user_agent", Http.USER_AGENT,
             "-analyzeduration", if (live) "2500000" else "5000000", "-probesize", "5000000",
             "-show_streams", "-show_format", "-of", "json", url,
         )
@@ -115,10 +116,11 @@ class Media(private val tools: File) {
      * [hevc] = der Browser kann H.265; [startMs] = ab dieser Stelle (Filme und Serien).
      */
     fun stream(owner: String, url: String, live: Boolean, probe: Probe, audio: Int?, hevc: Boolean, startMs: Long, out: OutputStream) {
+        checkAddress(url)
         val copyVideo = probe.video == "h264" || (probe.video == "hevc" && hevc)
         val a = audio?.let { i -> probe.audio.firstOrNull { it.index == i } }
         val cmd = ArrayList<String>()
-        cmd += listOf(ffmpeg.path, "-hide_banner", "-loglevel", "error", "-nostdin", "-user_agent", Http.USER_AGENT)
+        cmd += listOf(ffmpeg.path, "-hide_banner", "-loglevel", "error", "-nostdin", "-protocol_whitelist", PROTOCOLS, "-user_agent", Http.USER_AGENT)
         if (url.startsWith("http")) cmd += listOf("-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "5")
         if (live) cmd += listOf("-fflags", "+genpts+discardcorrupt")
         if (!live && startMs > 0) cmd += listOf("-ss", "%.3f".format(java.util.Locale.ROOT, startMs / 1000.0))
@@ -172,6 +174,22 @@ class Media(private val tools: File) {
             running.remove(owner, p)
             if (errors.isNotBlank()) log.info("ffmpeg: ${errors.toString().take(1000).replace(url, "<Adresse>")}")
         }
+    }
+
+    /**
+     * Adressen kommen aus der Senderliste des Anbieters. Der Dienst läuft mit Systemrechten: nie Dateien auf diesem
+     * Rechner (file:), Verkettungen (concat:) oder andere Umwege öffnen, nur Streams aus dem Netz.
+     */
+    private fun checkAddress(url: String) {
+        val scheme = url.substringBefore("://", "").lowercase()
+        if (scheme !in SCHEMES) throw IOException("Diese Art von Adresse wird nicht abgespielt.")
+    }
+
+    companion object {
+        private val SCHEMES = setOf("http", "https", "rtmp", "rtmps", "rtsp", "rtp", "udp", "srt")
+
+        /** Auch für Adressen innerhalb von HLS-Listen; „file“ fehlt mit Absicht. */
+        const val PROTOCOLS = "http,https,tcp,tls,crypto,httpproxy,hls,rtmp,rtmps,rtsp,rtp,udp,srt"
     }
 
     fun stopAll() {

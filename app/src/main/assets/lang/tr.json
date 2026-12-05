@@ -470,5 +470,10 @@
  "keine": "yok",
  "%1 Std.": "%1 sa",
  "Klar TV – Lieblingssender": "Klar TV – Favori kanallar",
- "Aus „Zuletzt gesehen“ entfernen": "“Son izlenenler”den kaldır"
+ "Aus „Zuletzt gesehen“ entfernen": "“Son izlenenler”den kaldır",
+ "Stand an „%1“ senden?": "Veriler “%1” cihazına gönderilsin mi?",
+ "Dabei gehen auch deine Anbieter mit Zugangsdaten an das Gerät mit der Adresse %1. Nur senden, wenn du den Code selbst auf deinem Gerät angezeigt hast.": "Sağlayıcıların giriş bilgileriyle birlikte %1 adresindeki cihaza da gönderilir. Yalnızca kodu kendi cihazında kendin gösterdiysen gönder.",
+ "Senden": "Gönder",
+ "Die Antwort des Servers ist zu groß.": "Sunucu yanıtı çok büyük.",
+ "Ein Teil der Aufnahme ist ungewöhnlich groß. Abgebrochen.": "Kaydın bir bölümü olağandışı büyük. İptal edildi."
 }

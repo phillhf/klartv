@@ -14,12 +14,12 @@ class AppContext(val dataDir: File) {
     private val open = HashMap<String, Prefs>()
 
     @Synchronized
-    fun prefs(name: String): Prefs = open.getOrPut(name) { Prefs(File(dataDir, "$name.dat")) }
+    fun prefs(name: String): Prefs = open.getOrPut(name) { Prefs(prefsFile(dataDir, name)) }
 
     @Synchronized
     fun delete(name: String) {
         open.remove(name)
-        File(dataDir, "$name.dat").delete()
+        prefsFile(dataDir, name).delete()
     }
 }
 

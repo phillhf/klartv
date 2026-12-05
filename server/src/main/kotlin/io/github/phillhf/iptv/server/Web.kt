@@ -211,6 +211,8 @@ class Web(
         val ex = r.ex
         val route = r.path.removePrefix("/api/")
         if (r.method == "POST" && r.header("X-Klar") != "1") throw BadRequest("Nicht erlaubt", 403)
+        // Alles, was etwas ändert, nur per POST mit X-Klar: Das kann eine fremde Seite nicht auslösen
+        if (r.method != "POST" && route !in READ_ONLY) throw BadRequest("Nicht erlaubt", 405)
 
         // Ohne Anmeldung
         when (route) {
@@ -235,7 +237,7 @@ class Web(
             }
             "login" -> {
                 val who = client(r)
-                val wait = auth.waitSeconds(who)
+                val wait = auth.waitSeconds(who, local = isLocal(r))
                 if (wait > 0) throw BadRequest("Zu viele Fehlversuche. Bitte $wait Sekunden warten.", 429)
                 val b = r.body()
                 if (!auth.check(b.optString("user"), b.optString("password"))) {
@@ -647,5 +649,8 @@ class Web(
     companion object {
         const val COOKIE = "klartv"
         const val RESTART_CODE = 3
+
+        /** Nur lesen, deshalb auch per GET. */
+        private val READ_ONLY = setOf("session", "state", "catalog", "now", "epg", "vod", "series", "probe", "update", "sync/state")
     }
 }

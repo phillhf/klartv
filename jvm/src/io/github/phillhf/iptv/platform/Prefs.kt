@@ -6,6 +6,7 @@ import org.json.JSONObject
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import java.nio.file.attribute.PosixFilePermissions
 
 /**
  * Einstellungsdatei mit den Methoden von Androids SharedPreferences. Der Inhalt ist mit dem Windows-Konto
@@ -100,6 +101,12 @@ class Prefs(private val file: File) {
     }
 }
 
+/** Datei zu einer Einstellungsgruppe. Namen können vom Abgleich stammen: nie Pfade zulassen. */
+fun prefsFile(dir: File, name: String): File {
+    require(name.matches(Regex("[A-Za-z0-9_@.-]{1,140}")) && !name.contains("..")) { "Ungültiger Name" }
+    return File(dir, "$name.dat")
+}
+
 /**
  * Textdateien, die nur das eigene Windows-Konto lesen kann. Der Server läuft als Dienst und schützt mit dem
  * Schlüssel des Rechners ([machine]); den Ordner dürfen dort nur Administratoren und das System lesen.
@@ -107,11 +114,17 @@ class Prefs(private val file: File) {
 object SecureFile {
     var machine = false
 
+    /** DPAPI gibt es nur unter Windows. Unter Linux schützen die Dateirechte: lesen darf nur der eigene Benutzer. */
+    private val windows = System.getProperty("os.name").orEmpty().startsWith("Windows")
+
+    private val ownerOnly = PosixFilePermissions.fromString("rw-------")
+
     // CRYPTPROTECT_UI_FORBIDDEN, beim Server zusätzlich CRYPTPROTECT_LOCAL_MACHINE
     private val flags: Int get() = if (machine) 0x5 else 0
 
     fun read(file: File): String? {
         if (!file.exists()) return null
+        if (!windows) return file.readText()
         return try {
             String(Crypt32Util.cryptUnprotectData(file.readBytes(), null, flags, null))
         } catch (e: RuntimeException) {
@@ -123,7 +136,14 @@ object SecureFile {
 
     fun write(file: File, text: String) {
         val tmp = File(file.path + ".tmp")
-        tmp.writeBytes(Crypt32Util.cryptProtectData(text.toByteArray(), null, flags, "", null))
+        if (windows) {
+            tmp.writeBytes(Crypt32Util.cryptProtectData(text.toByteArray(), null, flags, "", null))
+        } else {
+            // Rechte vor dem Schreiben setzen, damit der Inhalt nie für andere lesbar ist
+            tmp.delete()
+            Files.createFile(tmp.toPath(), PosixFilePermissions.asFileAttribute(ownerOnly))
+            tmp.writeText(text)
+        }
         Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
     }
 }

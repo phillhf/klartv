@@ -470,5 +470,10 @@
  "keine": "ninguno",
  "%1 Std.": "%1 h",
  "Klar TV – Lieblingssender": "Klar TV – Canales favoritos",
- "Aus „Zuletzt gesehen“ entfernen": "Quitar de «Vistos recientemente»"
+ "Aus „Zuletzt gesehen“ entfernen": "Quitar de «Vistos recientemente»",
+ "Stand an „%1“ senden?": "¿Enviar los datos a «%1»?",
+ "Dabei gehen auch deine Anbieter mit Zugangsdaten an das Gerät mit der Adresse %1. Nur senden, wenn du den Code selbst auf deinem Gerät angezeigt hast.": "También se enviarán tus proveedores con sus datos de acceso al dispositivo con la dirección %1. Envía solo si mostraste el código tú mismo en tu dispositivo.",
+ "Senden": "Enviar",
+ "Die Antwort des Servers ist zu groß.": "La respuesta del servidor es demasiado grande.",
+ "Ein Teil der Aufnahme ist ungewöhnlich groß. Abgebrochen.": "Una parte de la grabación es inusualmente grande. Cancelado."
 }

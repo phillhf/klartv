@@ -25,6 +25,36 @@ class UpdaterTest {
         assertFalse(Updater.verify(resource("probe.exe"), ByteArray(512)))
     }
 
+    /** .vsig deckt den Dateinamen mit ab: Eine alte echte Datei taugt nicht als neue Version. */
+    @Test
+    fun versionIsPartOfSignature() {
+        val keys = java.security.KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.genKeyPair()
+        val file = resource("probe.exe")
+        val name = "KlarTV-0.10.5-Windows-Setup.exe"
+        val sig = java.security.Signature.getInstance("SHA256withRSA").run {
+            initSign(keys.private)
+            update(name.toByteArray())
+            update(0.toByte())
+            update(file.readBytes())
+            sign()
+        }
+        assertTrue(Updater.verify(file, sig, keys.public, name))
+        assertFalse(Updater.verify(file, sig, keys.public, "KlarTV-0.99.0-Windows-Setup.exe"))
+        assertFalse(Updater.verify(file, sig, keys.public))
+    }
+
+    /** Neue Fassungen nehmen nur Releases mit .vsig an. */
+    @Test
+    fun latestNeedsVersionSignature() {
+        fun api(vararg names: String): String {
+            val assets = org.json.JSONArray(names.map { org.json.JSONObject().put("name", it).put("browser_download_url", "https://github.com/x/$it") })
+            return org.json.JSONObject().put("tag_name", "v0.10.5").put("assets", assets).toString()
+        }
+        val exe = "KlarTV-0.10.5-Windows-Setup.exe"
+        assertEquals(null, Updater.parse(api(exe, "$exe.sig"), "Windows-Setup.exe"))
+        assertEquals("https://github.com/x/$exe.vsig", Updater.parse(api(exe, "$exe.sig", "$exe.vsig"), "Windows-Setup.exe")?.sigUrl)
+    }
+
     @Test
     fun comparesVersions() {
         assertTrue(Updater.newer("0.9.0", "0.8.1"))

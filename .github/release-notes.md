@@ -14,7 +14,7 @@ IPTV-Player ohne Werbung und ohne Tracking. Die App enthält keine Sender und ke
 
 **Klar TV Server:** läuft als Windows-Dienst im Hintergrund, auch ohne Anmeldung am PC. Nach der Installation im Heimnetz `http://<PC-Name>:8095` öffnen, Benutzer und Passwort festlegen, Anbieter eintragen oder per QR-Code aus der App übernehmen. Von unterwegs erreichst du ihn über einen eigenen Tunnel (z. B. Cloudflare Tunnel) auf `http://localhost:8095`. Anleitung: [server/README.md](https://github.com/phillhf/klartv/blob/main/server/README.md)
 
-**Updates unter Windows:** Ab 0.9.0 fragt die Windows-App von selbst, wenn es eine neue Version gibt, und der Server installiert sie nachts zwischen 3 und 5 Uhr, wenn niemand schaut. Beide prüfen vorher die Signatur (Dateien `.sig`). Die Version 0.9.0 selbst musst du noch einmal von Hand installieren.
+**Updates unter Windows:** Ab 0.9.0 fragt die Windows-App von selbst, wenn es eine neue Version gibt, und der Server installiert sie nachts zwischen 3 und 5 Uhr, wenn niemand schaut. Beide prüfen vorher die Signatur (Dateien `.sig` und `.vsig`). Die Version 0.9.0 selbst musst du noch einmal von Hand installieren.
 
 **Linux:** Im Terminal `sudo apt install ./KlarTV-@V@-Linux.deb` im Download-Ordner ausführen, das installiert VLC gleich mit. Danach findest du Klar TV im Startmenü. Neue Versionen meldet die App selbst und installiert sie mit einem Klick nach Eingabe deines Passworts.
 

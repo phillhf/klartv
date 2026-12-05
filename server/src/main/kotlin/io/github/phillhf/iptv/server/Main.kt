@@ -66,7 +66,13 @@ fun main(args: Array<String>) {
     val media = Media(toolsDir())
     // Nur der installierte Dienst aktualisiert sich selbst, nicht ein Testlauf aus dem Quelltext
     val update = if (System.getProperty("klartv.noUpdate") == null && System.getProperty("compose.application.resources.dir") != null) AutoUpdate(context, dir) { media.busy } else null
-    val web = Web(core, Auth(context), media, Images(File(dir, "bilder"), allowLocal = System.getProperty("klartv.localImages") == "true"), config, update)
+    // Logos vom eigenen Anbieter dürfen auch aus dem Heimnetz kommen, alles andere Interne nicht
+    val providerHosts = {
+        core.accounts().flatMap { listOf(it.server, it.m3uUrl) + it.epgUrls }
+            .mapNotNull { a -> runCatching { java.net.URI(a.trim()).host?.lowercase() }.getOrNull() }.toSet()
+    }
+    val images = Images(File(dir, "bilder"), allowLocal = System.getProperty("klartv.localImages") == "true", trustedHosts = providerHosts)
+    val web = Web(core, Auth(context), media, images, config, update)
     try {
         web.start(port, bind)
     } catch (e: Exception) {

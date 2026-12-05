@@ -1,5 +1,7 @@
 package io.github.phillhf.iptv.transfer
 
+import io.github.phillhf.iptv.data.TooBigException
+import io.github.phillhf.iptv.data.readLimited
 import io.github.phillhf.iptv.t
 import io.github.phillhf.iptv.data.Http
 import java.io.File
@@ -45,6 +47,8 @@ class Loader(private val isCancelled: () -> Boolean, private val onProgress: (by
     }
 
     class Fatal(message: String) : IOException(message)
+
+    private val MAX_SEGMENT = 64 * 1024 * 1024
 
     private fun downloadOnce(url: String, store: Store, part: String) {
         val have = store.size(part)
@@ -178,7 +182,12 @@ class Loader(private val isCancelled: () -> Boolean, private val onProgress: (by
         val conn = Http.open(url)
         try {
             // Erst ganz laden: ein halbes Stück würde beim Neuversuch doppelt in der Datei landen
-            val data = conn.inputStream.use { it.readBytes() }
+            // Ein HLS-Stück hat wenige MB; mehr ist kaputt oder Absicht
+            val data = try {
+                conn.inputStream.use { it.readLimited(MAX_SEGMENT) }
+            } catch (e: TooBigException) {
+                throw Fatal(t("Ein Teil der Aufnahme ist ungewöhnlich groß. Abgebrochen."))
+            }
             sink(data, data.size)
         } finally {
             conn.disconnect()

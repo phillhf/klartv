@@ -17,19 +17,36 @@ object Http {
     val USER_AGENT: String get() = AppSettings.userAgent.trim().ifEmpty { DEFAULT_AGENT }
 
     /** Lädt Text. Folgt Weiterleitungen auch von http zu https, was HttpURLConnection allein nicht tut. */
-    fun get(address: String, headers: Map<String, String> = emptyMap()): String {
+    fun get(address: String, headers: Map<String, String> = emptyMap(), limit: Int = MAX_TEXT): String {
         val conn = open(address, headers)
         try {
-            return conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            if (conn.contentLengthLong > limit) throw IOException(t("Die Antwort des Servers ist zu groß."))
+            // Ohne Obergrenze könnte eine endlose Antwort den ganzen Speicher füllen
+            val out = StringBuilder()
+            conn.inputStream.bufferedReader(Charsets.UTF_8).use { r ->
+                val buf = CharArray(64 * 1024)
+                while (true) {
+                    val n = r.read(buf)
+                    if (n < 0) break
+                    if (out.length + n > limit) throw IOException(t("Die Antwort des Servers ist zu groß."))
+                    out.appendRange(buf, 0, n)
+                }
+            }
+            return out.toString()
         } finally {
             conn.disconnect()
         }
     }
 
+    /** Größte Senderliste, die geladen wird (Zeichen). Reicht für Anbieter mit über 200.000 Filmen. */
+    const val MAX_TEXT = 200_000_000
+
     /** Öffnet eine Verbindung und folgt Weiterleitungen. Der Aufrufer schließt sie. */
-    fun open(address: String, headers: Map<String, String> = emptyMap()): HttpURLConnection {
+    fun open(address: String, headers: Map<String, String> = emptyMap(), check: (URL) -> Unit = {}): HttpURLConnection {
         var url = URL(address)
         repeat(6) {
+            // Vor jeder Verbindung, auch nach Weiterleitungen
+            check(url)
             val conn = url.openConnection() as HttpURLConnection
             conn.connectTimeout = 15_000
             conn.readTimeout = 60_000
@@ -64,4 +81,20 @@ fun friendlyError(e: Throwable): String = when (e) {
     is JSONException -> t("Unerwartete Antwort vom Server.")
     is OutOfMemoryError -> t("Die Liste ist zu groß für dieses Gerät.")
     else -> e.message ?: e.javaClass.simpleName
+}
+
+/** Antwort größer als erlaubt. */
+class TooBigException(message: String) : IOException(message)
+
+/** Liest höchstens [limit] Bytes, sonst [TooBigException]. Wie readNBytes, das Android erst ab Version 13 kennt. */
+fun java.io.InputStream.readLimited(limit: Int, tooBig: () -> String = { t("Die Antwort des Servers ist zu groß.") }): ByteArray {
+    val out = java.io.ByteArrayOutputStream()
+    val buf = ByteArray(64 * 1024)
+    while (true) {
+        val n = read(buf)
+        if (n < 0) break
+        if (out.size() + n > limit) throw TooBigException(tooBig())
+        out.write(buf, 0, n)
+    }
+    return out.toByteArray()
 }

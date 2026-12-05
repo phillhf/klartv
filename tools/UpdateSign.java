@@ -15,7 +15,9 @@ import java.util.Base64;
  *   java tools/UpdateSign.java pubkey ZERTIFIKAT.pem          (öffentlicher Schlüssel für Updater.kt)
  *   java tools/UpdateSign.java verify DATEI...                (prüft DATEI.sig mit dem Schlüssel aus Updater.kt)
  *
- * Schreibt zu jeder Datei eine DATEI.sig mit der Signatur (SHA256withRSA, Base64).
+ * Schreibt zu jeder Datei eine DATEI.sig mit der Signatur (SHA256withRSA, Base64) und eine DATEI.vsig, die zusätzlich
+ * den Dateinamen und damit die Version abdeckt: Eine alte echte Version lässt sich so nicht als neue ausgeben.
+ * Signiert wird bei .vsig: Dateiname (UTF-8), ein Null-Byte, dann der Inhalt.
  */
 public class UpdateSign {
     public static void main(String[] args) throws Exception {
@@ -38,6 +40,11 @@ public class UpdateSign {
                 s.update(Files.readAllBytes(Path.of(args[i])));
                 if (!s.verify(Base64.getDecoder().decode(Files.readString(Path.of(args[i] + ".sig")).trim())))
                     throw new IllegalStateException("Signatur passt nicht: " + args[i]);
+                var v = Signature.getInstance("SHA256withRSA");
+                v.initVerify(pub);
+                v.update(named(Path.of(args[i])));
+                if (!v.verify(Base64.getDecoder().decode(Files.readString(Path.of(args[i] + ".vsig")).trim())))
+                    throw new IllegalStateException("Signatur mit Version passt nicht: " + args[i]);
                 System.out.println("echt: " + args[i]);
             }
             return;
@@ -49,7 +56,21 @@ public class UpdateSign {
             s.initSign(key);
             s.update(Files.readAllBytes(Path.of(args[i])));
             Files.writeString(Path.of(args[i] + ".sig"), Base64.getEncoder().encodeToString(s.sign()));
+            var v = Signature.getInstance("SHA256withRSA");
+            v.initSign(key);
+            v.update(named(Path.of(args[i])));
+            Files.writeString(Path.of(args[i] + ".vsig"), Base64.getEncoder().encodeToString(v.sign()));
             System.out.println("signiert: " + args[i]);
         }
+    }
+
+    /** Dateiname, Null-Byte, Inhalt: so prüft auch Updater.kt. */
+    static byte[] named(Path file) throws java.io.IOException {
+        var name = file.getFileName().toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        var body = Files.readAllBytes(file);
+        var all = new byte[name.length + 1 + body.length];
+        System.arraycopy(name, 0, all, 0, name.length);
+        System.arraycopy(body, 0, all, name.length + 1, body.length);
+        return all;
     }
 }
