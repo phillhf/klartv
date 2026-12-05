@@ -99,33 +99,85 @@ object VodRelay {
             }
             ch.upstream = conn
         }
+        var current: HttpURLConnection = conn
         try {
             val code = conn.responseCode
             AppLog.info("Vermittler: Bereich ${range ?: "alles"} → $code nach ${System.currentTimeMillis() - started} ms")
+            val contentRange = conn.getHeaderField("Content-Range")
+            val length = conn.contentLengthLong
             val headers = StringBuilder("HTTP/1.1 ${if (code == 206) "206 Partial Content" else "200 OK"}\r\n")
             conn.contentType?.let { headers.append("Content-Type: $it\r\n") }
-            conn.contentLengthLong.takeIf { it >= 0 }?.let { headers.append("Content-Length: $it\r\n") }
-            conn.getHeaderField("Content-Range")?.let { headers.append("Content-Range: $it\r\n") }
+            length.takeIf { it >= 0 }?.let { headers.append("Content-Length: $it\r\n") }
+            contentRange?.let { headers.append("Content-Range: $it\r\n") }
             if (code == 206 || conn.getHeaderField("Accept-Ranges").equals("bytes", true)) headers.append("Accept-Ranges: bytes\r\n")
             headers.append("Connection: close\r\n\r\n")
             out.write(headers.toString().toByteArray())
             if (method == "HEAD") return
-            conn.inputStream.use { body ->
-                val buf = ByteArray(256 * 1024)
-                while (true) {
-                    val n = body.read(buf)
-                    if (n < 0) break
-                    out.write(buf, 0, n)
+
+            // Wo die Daten stehen: ab [position], bis [end] (ausschließlich)
+            val first = contentRange?.let { Regex("""bytes\s+(\d+)-(\d+)""").find(it) }
+            var position = first?.groupValues?.get(1)?.toLong() ?: 0L
+            val end = first?.groupValues?.get(2)?.toLong()?.plus(1) ?: length.takeIf { it >= 0 }?.plus(position)
+            // Ohne Bereiche lässt sich nicht an derselben Stelle weitermachen
+            val resumable = code == 206 && end != null
+            var sent = 0L
+            var attempt = 0
+            val buf = ByteArray(256 * 1024)
+            while (true) {
+                var failure: IOException? = null
+                try {
+                    current.inputStream.use { body ->
+                        while (true) {
+                            val n = body.read(buf)
+                            if (n < 0) break
+                            try {
+                                out.write(buf, 0, n)
+                            } catch (e: IOException) {
+                                // VLC hat gespult oder aufgehört: gewollt
+                                return
+                            }
+                            position += n
+                            sent += n
+                            attempt = 0
+                        }
+                    }
+                } catch (e: IOException) {
+                    failure = e
                 }
+                val superseded = synchronized(ch) { ch.generation != mine }
+                if (superseded || end == null || position >= end) break
+                // Der Anbieter hat mittendrin abgebrochen. Häufig: Er zählt die eben geschlossene Verbindung noch
+                // kurz mit und kappt die neue. Kurz warten und ab derselben Stelle weiterholen; VLC merkt nichts.
+                attempt++
+                AppLog.info("Vermittler: Anbieter brach nach $sent Bytes ab (${failure?.message ?: "Ende zu früh"}), Versuch $attempt ab Byte $position")
+                if (!resumable || attempt > 8) break
+                Thread.sleep(minOf(500L * attempt, 3_000L))
+                current.disconnect()
+                val next = open(ch.target, "bytes=$position-") { synchronized(ch) { ch.generation != mine } } ?: break
+                val nextStart = next.getHeaderField("Content-Range")?.let { Regex("""bytes\s+(\d+)-""").find(it) }?.groupValues?.get(1)?.toLong()
+                if (next.responseCode != 206 || nextStart != position) {
+                    AppLog.info("Vermittler: Anbieter liefert nicht ab Byte $position (${next.responseCode})")
+                    next.disconnect()
+                    break
+                }
+                synchronized(ch) {
+                    if (ch.generation != mine) {
+                        next.disconnect()
+                        return
+                    }
+                    ch.upstream = next
+                }
+                current = next
             }
             out.flush()
         } catch (_: IOException) {
             // VLC hat gespult oder aufgehört: gewollt
         } finally {
             synchronized(ch) {
-                if (ch.upstream === conn) ch.upstream = null
+                if (ch.upstream === current) ch.upstream = null
                 if (ch.client === c) ch.client = null
             }
+            current.disconnect()
             conn.disconnect()
         }
     }
