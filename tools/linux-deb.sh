@@ -14,6 +14,11 @@ if grep -q '^Depends:' "$control"; then
 else
   sed -i '/^Description:/i Depends: libvlc5, vlc-plugin-base' "$control"
 fi
+# Menüeintrag: Fehlt der Systemordner (z. B. auf Servern), darf die Installation trotzdem nicht scheitern
+for script in postinst prerm; do
+  [ -f "$work/DEBIAN/$script" ] && sed -i -E 's/^([[:space:]]*xdg-(desktop-menu|icon-resource|mime)[^|]*)$/ || true/' "$work/DEBIAN/$script"
+done
+grep -n "xdg-" "$work/DEBIAN/postinst" || true
 mkdir -p linux
 dpkg-deb --root-owner-group -b "$work" "linux/KlarTV-$VERSION-Linux.deb"
 dpkg-deb -I "linux/KlarTV-$VERSION-Linux.deb"
