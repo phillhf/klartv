@@ -488,5 +488,15 @@
  "Weiter": "Continua",
  "Nicht jetzt": "Non ora",
  "Benachrichtigungen sind aus. Downloads und Aufnahmen laufen trotzdem, du siehst aber keinen Fortschritt und kannst sie nur hier in der App anhalten.": "Le notifiche sono disattivate. Download e registrazioni funzionano comunque, ma non vedi l’avanzamento e puoi fermarli solo qui nell’app.",
- "Benachrichtigungen einschalten": "Attiva le notifiche"
+ "Benachrichtigungen einschalten": "Attiva le notifiche",
+ "Protokoll": "Registro",
+ "Hält fest, was beim Abspielen passiert, etwa Abbrüche, Fehler und neue Versuche. Hilft bei der Fehlersuche. Zugangsdaten stehen nicht darin.": "Registra ciò che accade durante la riproduzione, come interruzioni, errori e nuovi tentativi. Utile per la diagnosi. Non contiene credenziali.",
+ "Protokoll anzeigen": "Mostra registro",
+ "Neu laden": "Ricarica",
+ "Alles zeigen": "Mostra tutto",
+ "Nur Abbrüche und Fehler": "Solo interruzioni ed errori",
+ "Leeren": "Svuota",
+ "Lade Protokoll …": "Caricamento registro …",
+ "%1 Einträge, neueste oben. Zugangsdaten sind unkenntlich gemacht.": "%1 voci, le più recenti in alto. Le credenziali sono oscurate.",
+ "Noch keine Einträge.": "Ancora nessuna voce."
 }

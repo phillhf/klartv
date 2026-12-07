@@ -488,5 +488,15 @@
  "Weiter": "Continuar",
  "Nicht jetzt": "Ahora no",
  "Benachrichtigungen sind aus. Downloads und Aufnahmen laufen trotzdem, du siehst aber keinen Fortschritt und kannst sie nur hier in der App anhalten.": "Las notificaciones están desactivadas. Descargas y grabaciones siguen funcionando, pero no verás el progreso y solo podrás detenerlas aquí en la app.",
- "Benachrichtigungen einschalten": "Activar notificaciones"
+ "Benachrichtigungen einschalten": "Activar notificaciones",
+ "Protokoll": "Registro",
+ "Hält fest, was beim Abspielen passiert, etwa Abbrüche, Fehler und neue Versuche. Hilft bei der Fehlersuche. Zugangsdaten stehen nicht darin.": "Registra lo que ocurre durante la reproducción, como cortes, errores y reintentos. Ayuda a buscar fallos. No contiene datos de acceso.",
+ "Protokoll anzeigen": "Mostrar registro",
+ "Neu laden": "Recargar",
+ "Alles zeigen": "Mostrar todo",
+ "Nur Abbrüche und Fehler": "Solo cortes y errores",
+ "Leeren": "Vaciar",
+ "Lade Protokoll …": "Cargando registro …",
+ "%1 Einträge, neueste oben. Zugangsdaten sind unkenntlich gemacht.": "%1 entradas, las más recientes arriba. Los datos de acceso están ocultos.",
+ "Noch keine Einträge.": "Todavía no hay entradas."
 }

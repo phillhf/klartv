@@ -71,6 +71,7 @@ sealed interface Screen {
     data object Home : Screen
     data object AddAccount : Screen
     data object MultiView : Screen
+    data object Log : Screen
     data class Movie(val stream: Stream) : Screen
     data class Series(val stream: Stream) : Screen
 }

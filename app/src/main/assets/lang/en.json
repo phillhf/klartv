@@ -488,5 +488,15 @@
  "Weiter": "Continue",
  "Nicht jetzt": "Not now",
  "Benachrichtigungen sind aus. Downloads und Aufnahmen laufen trotzdem, du siehst aber keinen Fortschritt und kannst sie nur hier in der App anhalten.": "Notifications are off. Downloads and recordings still run, but you won’t see their progress and can only stop them here in the app.",
- "Benachrichtigungen einschalten": "Turn on notifications"
+ "Benachrichtigungen einschalten": "Turn on notifications",
+ "Protokoll": "Log",
+ "Hält fest, was beim Abspielen passiert, etwa Abbrüche, Fehler und neue Versuche. Hilft bei der Fehlersuche. Zugangsdaten stehen nicht darin.": "Records what happens during playback, such as dropouts, errors and retries. Helps with troubleshooting. Login details are not included.",
+ "Protokoll anzeigen": "Show log",
+ "Neu laden": "Reload",
+ "Alles zeigen": "Show all",
+ "Nur Abbrüche und Fehler": "Only dropouts and errors",
+ "Leeren": "Clear",
+ "Lade Protokoll …": "Loading log …",
+ "%1 Einträge, neueste oben. Zugangsdaten sind unkenntlich gemacht.": "%1 entries, newest first. Login details are masked.",
+ "Noch keine Einträge.": "No entries yet."
 }

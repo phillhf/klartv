@@ -488,5 +488,15 @@
  "Weiter": "Continuer",
  "Nicht jetzt": "Pas maintenant",
  "Benachrichtigungen sind aus. Downloads und Aufnahmen laufen trotzdem, du siehst aber keinen Fortschritt und kannst sie nur hier in der App anhalten.": "Les notifications sont désactivées. Téléchargements et enregistrements continuent, mais sans affichage de la progression ; tu ne peux les arrêter que dans l’app.",
- "Benachrichtigungen einschalten": "Activer les notifications"
+ "Benachrichtigungen einschalten": "Activer les notifications",
+ "Protokoll": "Journal",
+ "Hält fest, was beim Abspielen passiert, etwa Abbrüche, Fehler und neue Versuche. Hilft bei der Fehlersuche. Zugangsdaten stehen nicht darin.": "Enregistre ce qui se passe pendant la lecture : coupures, erreurs et nouvelles tentatives. Utile pour le dépannage. Les identifiants n'y figurent pas.",
+ "Protokoll anzeigen": "Afficher le journal",
+ "Neu laden": "Recharger",
+ "Alles zeigen": "Tout afficher",
+ "Nur Abbrüche und Fehler": "Coupures et erreurs seulement",
+ "Leeren": "Vider",
+ "Lade Protokoll …": "Chargement du journal …",
+ "%1 Einträge, neueste oben. Zugangsdaten sind unkenntlich gemacht.": "%1 entrées, les plus récentes en haut. Les identifiants sont masqués.",
+ "Noch keine Einträge.": "Aucune entrée pour l'instant."
 }

@@ -23,6 +23,7 @@ import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
 import androidx.media3.ui.SubtitleView
 import io.github.phillhf.iptv.PlayItem
+import io.github.phillhf.iptv.data.AppLog
 import io.github.phillhf.iptv.Players
 import io.github.phillhf.iptv.data.AppSettings
 import io.github.phillhf.iptv.toMediaItem
@@ -79,6 +80,9 @@ class ExoEngine(context: Context) : Engine {
                 player.prepare()
                 return
             }
+            // Ursache vollständig ins Protokoll, z. B. HTTP-Code oder „Connection reset“
+            val causes = generateSequence(error.cause) { it.cause }.take(4).joinToString(" ← ") { "${it.javaClass.simpleName}: ${it.message}" }
+            AppLog.info("ExoPlayer meldet ${error.errorCodeName} ($code)${if (causes.isNotEmpty()) ": $causes" else ""}")
             // 3xxx: Datei nicht lesbar, 4xxx: Decoder, 5xxx: Ton
             listener?.onError(error.errorCodeName, unsupported = code in 3000..5999)
         }

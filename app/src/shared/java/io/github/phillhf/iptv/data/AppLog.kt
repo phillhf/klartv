@@ -7,7 +7,8 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
 /**
- * Kleines Fehlerprotokoll. Schreibt nur, wenn eine Plattform eine Datei vorgibt (bisher Windows).
+ * Kleines Fehlerprotokoll. Schreibt nur, wenn eine Plattform eine Datei vorgibt (Android, Windows, Linux).
+ * In den Einstellungen unter „Protokoll anzeigen“ lesbar, auch am Fernseher.
  * Zugangsdaten werden vor dem Schreiben unkenntlich gemacht.
  */
 object AppLog {
@@ -23,6 +24,30 @@ object AppLog {
     }
 
     fun info(message: String) = write(message)
+
+    /** Schreibt die App gerade ein Protokoll? */
+    val enabled: Boolean get() = file != null
+
+    /** Die letzten [max] Zeilen, älteste zuerst (auch aus der Datei mit den alten Einträgen). */
+    @Synchronized
+    fun lines(max: Int = 3000): List<String> {
+        val f = file ?: return emptyList()
+        val old = File(f.parentFile, f.nameWithoutExtension + "-alt.txt")
+        val all = runCatching { (if (old.exists()) old.readLines() else emptyList()) + (if (f.exists()) f.readLines() else emptyList()) }
+            .getOrDefault(emptyList())
+        return all.takeLast(max)
+    }
+
+    /** Leert das Protokoll und beginnt es neu. */
+    @Synchronized
+    fun clear() {
+        val f = file ?: return
+        runCatching {
+            File(f.parentFile, f.nameWithoutExtension + "-alt.txt").delete()
+            f.writeText("")
+        }
+        write("---- Protokoll geleert")
+    }
 
     fun error(message: String, e: Throwable) {
         val trace = StringWriter().also { e.printStackTrace(PrintWriter(it)) }.toString()
@@ -47,7 +72,10 @@ object AppLog {
     private fun write(line: String) {
         val f = file ?: return
         runCatching {
-            if (f.length() > MAX_BYTES * 2) return
+            if (f.length() > MAX_BYTES * 2) {
+                // Weiterschreiben statt aufhören: alte Hälfte in die Nebendatei
+                f.renameTo(File(f.parentFile, f.nameWithoutExtension + "-alt.txt").also { it.delete() })
+            }
             f.appendText("${LocalDateTime.now().format(time)}  ${clean(line)}\n")
         }
     }

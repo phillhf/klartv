@@ -65,6 +65,7 @@ import io.github.phillhf.iptv.EpgState
 import io.github.phillhf.iptv.I18n
 import io.github.phillhf.iptv.Screen
 import io.github.phillhf.iptv.data.Account
+import io.github.phillhf.iptv.data.AppLog
 import io.github.phillhf.iptv.data.AppSettings
 import io.github.phillhf.iptv.data.EngineChoice
 import io.github.phillhf.iptv.data.Kind
@@ -339,6 +340,13 @@ fun SettingsScreen(vm: AppViewModel) {
                 Dim(t("Verwendet libVLC (LGPL 2.1), Media3 und Coil (Apache 2.0) und das Google Cast SDK. Daten zu Filmen mit eigenem Schlüssel von TMDB; die App ist nicht von TMDB geprüft oder zertifiziert."))
             }
             PrivacyLink()
+        }
+
+        if (AppLog.enabled) {
+            Section(t("Protokoll")) {
+                Dim(t("Hält fest, was beim Abspielen passiert, etwa Abbrüche, Fehler und neue Versuche. Hilft bei der Fehlersuche. Zugangsdaten stehen nicht darin."))
+                FlowButtons { Action(null, t("Protokoll anzeigen")) { vm.open(Screen.Log) } }
+            }
         }
     }
 

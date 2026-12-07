@@ -14,6 +14,7 @@ import io.github.phillhf.iptv.platform.LocalAppContext
 import io.github.phillhf.iptv.platform.ServerPermission
 import io.github.phillhf.iptv.ui.AddAccountScreen
 import io.github.phillhf.iptv.ui.HomeScreen
+import io.github.phillhf.iptv.ui.LogScreen
 import io.github.phillhf.iptv.ui.MovieScreen
 import io.github.phillhf.iptv.ui.MultiViewScreen
 import io.github.phillhf.iptv.ui.PinRequest
@@ -40,6 +41,7 @@ internal fun App(vm: AppViewModel) {
                     Screen.Home -> HomeScreen(vm)
                     Screen.AddAccount -> AddAccountScreen(vm, onCancel = { vm.back() })
                     Screen.MultiView -> MultiViewScreen(vm)
+                    Screen.Log -> LogScreen(onBack = { vm.back() })
                     is Screen.Movie -> MovieScreen(vm, top.stream)
                     is Screen.Series -> SeriesScreen(vm, top.stream)
                 }

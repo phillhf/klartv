@@ -14,6 +14,7 @@ import coil3.asImage
 import coil3.compose.AsyncImagePreviewHandler
 import coil3.compose.LocalAsyncImagePreviewHandler
 import io.github.phillhf.iptv.data.Account
+import io.github.phillhf.iptv.data.AppLog
 import io.github.phillhf.iptv.data.AppSettings
 import io.github.phillhf.iptv.data.ContinueEntry
 import io.github.phillhf.iptv.data.Kind
@@ -137,6 +138,15 @@ class ShotsTest {
         shoot(scene, "win_mehrere")
         onUi { vm.back(); vm.open(Screen.AddAccount) }
         shoot(scene, "win_anbieter")
+        // Protokoll, wie es nach einem Abbruch beim Live-TV aussieht
+        AppLog.start(File(temp.root, "protokoll.txt"), "Klar TV Test")
+        AppLog.info("Abspielen Live „Das Erste HD“ mit ExoPlayer, Netz: WLAN (120 Mbit/s), http://demo.invalid/live/demo/demo/1.ts")
+        AppLog.info("Läuft nach 840 ms")
+        AppLog.info("Abbruch: Stream vom Anbieter beendet nach 61 s Wiedergabe – 6200 kbit/s, Puffer 2400 ms, Netz: WLAN (120 Mbit/s)")
+        AppLog.info("Neuer Versuch 1 in 1500 ms")
+        AppLog.info("Läuft nach 1210 ms")
+        onUi { vm.back(); vm.open(Screen.Log) }
+        shoot(scene, "win_protokoll")
         onUi { vm.back(); vm.openSync() }
         shoot(scene, "win_abgleich")
         onUi { vm.closeSync() }

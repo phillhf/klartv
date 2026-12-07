@@ -29,6 +29,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
 import io.github.phillhf.iptv.cast.Caster
+import io.github.phillhf.iptv.data.AppLog
 import io.github.phillhf.iptv.data.AppSettings
 import io.github.phillhf.iptv.data.ContinueEntry
 import io.github.phillhf.iptv.data.EngineChoice
@@ -62,6 +63,11 @@ class PlayerActivity : ComponentActivity(), PlayerActions, Engine.Listener {
     private var resumeAt = 0L
     private var wasReady = false
     private var started = false
+
+    // Für das Protokoll: wann geladen, seit wann es läuft, seit wann es puffert
+    private var loadedAt = 0L
+    private var readyAt = 0L
+    private var bufferingSince = 0L
     private val health = PlaybackHealth()
 
     /** In AUTO gemerkt: dieser Eintrag braucht VLC. */
@@ -230,6 +236,9 @@ class PlayerActivity : ComponentActivity(), PlayerActions, Engine.Listener {
         health.start(item.live, fresh = true)
         ui.audioDelay = PlaybackQueue.library?.audioDelay(item.delayKey) ?: 0
         engine?.setAudioDelay(ui.audioDelay)
+        loadedAt = System.currentTimeMillis()
+        readyAt = 0L
+        AppLog.info("Abspielen ${if (item.live) "Live" else "Film/Folge"} „${item.title}“ mit ${engine?.name}, Netz: ${network()}, ${item.url}")
         engine?.load(item, at)
         PlaybackQueue.onPlay?.invoke(item)
         showInfo(item)
@@ -247,6 +256,10 @@ class PlayerActivity : ComponentActivity(), PlayerActions, Engine.Listener {
     // ---------- Meldungen der Engine ----------
 
     override fun onReady() {
+        if (readyAt == 0L) {
+            readyAt = System.currentTimeMillis()
+            AppLog.info("Läuft nach ${readyAt - loadedAt} ms")
+        }
         wasReady = true
         retries = 0
         ui.message = null
@@ -254,6 +267,13 @@ class PlayerActivity : ComponentActivity(), PlayerActions, Engine.Listener {
     }
 
     override fun onBuffering(active: Boolean) {
+        val now = System.currentTimeMillis()
+        if (active && readyAt > 0 && bufferingSince == 0L) bufferingSince = now
+        if (!active && bufferingSince > 0) {
+            val ms = now - bufferingSince
+            bufferingSince = 0L
+            if (ms >= 1000) AppLog.info("Puffern ${ms} ms (Aussetzer) – ${statsText()}")
+        }
         ui.buffering = active
     }
 
@@ -292,6 +312,7 @@ class PlayerActivity : ComponentActivity(), PlayerActions, Engine.Listener {
     override fun onEnded() {
         val item = ui.item ?: return
         if (item.live) {
+            AppLog.info("Abbruch: Stream vom Anbieter beendet ${playedText()} – ${statsText()}, Netz: ${network()}")
             retry()
             return
         }
@@ -301,6 +322,7 @@ class PlayerActivity : ComponentActivity(), PlayerActions, Engine.Listener {
 
     override fun onError(message: String, unsupported: Boolean) {
         val item = ui.item ?: return
+        AppLog.info("Fehler der Wiedergabe: $message ${playedText()} – ${statsText()}, Netz: ${network()}")
         if (unsupported && AppSettings.engine == EngineChoice.AUTO && forced == null && engine is ExoEngine) {
             forced = EngineChoice.VLC
             showMessage(t("Format wird mit VLC abgespielt …"), autoHide = true)
@@ -325,6 +347,7 @@ class PlayerActivity : ComponentActivity(), PlayerActions, Engine.Listener {
             return
         }
         showMessage(t("Verbindung unterbrochen – neuer Versuch (%1) …", retries), autoHide = true)
+        AppLog.info("Neuer Versuch $retries in ${1500L * retries} ms")
         val index = ui.index
         val at = if (ui.item?.live == true) 0L else ui.position
         handler.postDelayed({
@@ -346,9 +369,37 @@ class PlayerActivity : ComponentActivity(), PlayerActions, Engine.Listener {
         if (reason == null || ui.panel != null || ui.controls) return
         val item = ui.item ?: return
         health.healed(reason)
+        AppLog.info("Stream wird neu aufgebaut (${PlaybackHealth.reasonText(reason)}) – ${statsText()}")
         showMessage(t("Stream wird neu aufgebaut (%1) …", PlaybackHealth.reasonText(reason)), autoHide = true)
         e.load(item, 0)
     }
+
+    /** „nach 63 s Wiedergabe“ oder „vor dem Start“, fürs Protokoll. */
+    private fun playedText(): String =
+        if (readyAt > 0) "nach ${(System.currentTimeMillis() - readyAt) / 1000} s Wiedergabe" else "vor dem Start (${System.currentTimeMillis() - loadedAt} ms nach dem Laden)"
+
+    private fun statsText(): String {
+        val st = runCatching { engine?.stats() }.getOrNull() ?: return "keine Werte"
+        return buildList {
+            if (st.bitrateKbps > 0) add("${st.bitrateKbps} kbit/s")
+            if (st.bufferedMs >= 0) add("Puffer ${st.bufferedMs} ms")
+            if (st.dropped >= 0) add("verlorene Bilder ${st.dropped}")
+        }.joinToString(", ").ifEmpty { "keine Werte" }
+    }
+
+    /** Art der Verbindung des Geräts: WLAN, LAN, Mobil oder keins. */
+    private fun network(): String = runCatching {
+        val cm = getSystemService(android.net.ConnectivityManager::class.java)
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return "keins"
+        val kind = when {
+            caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET) -> "LAN"
+            caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) -> "WLAN"
+            caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR) -> "Mobil"
+            else -> "anderes"
+        }
+        val down = caps.linkDownstreamBandwidthKbps
+        if (down > 0) "$kind (${down / 1000} Mbit/s)" else kind
+    }.getOrDefault("?")
 
     private fun memory(): MemoryStats {
         val r = Runtime.getRuntime()

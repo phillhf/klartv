@@ -488,5 +488,15 @@
  "Weiter": "Devam",
  "Nicht jetzt": "Şimdi değil",
  "Benachrichtigungen sind aus. Downloads und Aufnahmen laufen trotzdem, du siehst aber keinen Fortschritt und kannst sie nur hier in der App anhalten.": "Bildirimler kapalı. İndirme ve kayıtlar yine de çalışır, ancak ilerlemeyi göremezsin ve onları yalnızca uygulamada durdurabilirsin.",
- "Benachrichtigungen einschalten": "Bildirimleri aç"
+ "Benachrichtigungen einschalten": "Bildirimleri aç",
+ "Protokoll": "Günlük",
+ "Hält fest, was beim Abspielen passiert, etwa Abbrüche, Fehler und neue Versuche. Hilft bei der Fehlersuche. Zugangsdaten stehen nicht darin.": "Oynatma sırasında olanları kaydeder: kesintiler, hatalar ve yeni denemeler. Sorun gidermeye yardımcı olur. Giriş bilgileri içermez.",
+ "Protokoll anzeigen": "Günlüğü göster",
+ "Neu laden": "Yenile",
+ "Alles zeigen": "Tümünü göster",
+ "Nur Abbrüche und Fehler": "Yalnızca kesintiler ve hatalar",
+ "Leeren": "Temizle",
+ "Lade Protokoll …": "Günlük yükleniyor …",
+ "%1 Einträge, neueste oben. Zugangsdaten sind unkenntlich gemacht.": "%1 kayıt, en yenisi üstte. Giriş bilgileri gizlenmiştir.",
+ "Noch keine Einträge.": "Henüz kayıt yok."
 }
