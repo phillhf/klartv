@@ -35,6 +35,17 @@ class OneConnectionTest {
     @Test
     fun providerKicksNewConnection() = run(Provider.KICK)
 
+    /** Der zweite Versuch der App: MKV mit dem Leser von FFmpeg statt dem von VLC. */
+    @Test
+    fun ffmpegReaderWithKickingProvider() {
+        System.setProperty("klartv.mkvFfmpeg", "true")
+        try {
+            run(Provider.KICK)
+        } finally {
+            System.clearProperty("klartv.mkvFfmpeg")
+        }
+    }
+
     private fun run(mode: Provider) {
         val film = System.getProperty("klartv.testMkv")?.takeIf { it.isNotBlank() }?.let(::File)
         assumeTrue(film != null && film.exists())
@@ -113,7 +124,7 @@ class OneConnectionTest {
         }
         println("---- $mode, Anfragen an den Anbieter:\n" + requests.joinToString("\n"))
         println("---- Ergebnis:\n" + results.joinToString("\n"))
-        println("---- Protokoll:\n" + log.readText().lines().filter { "Vermittler" in it || "Läuft" in it || "Abspielen" in it || "Nach 30" in it || "Status nach" in it || "connection failed" in it }.joinToString("\n"))
+        println("---- Protokoll:\n" + log.readText().lines().filter { "Vermittler" in it || "Läuft" in it || "Abspielen" in it || "Nach 30" in it || "Status nach" in it || "connection failed" in it || "demux module" in it }.joinToString("\n"))
         assertTrue(results.toString(), results.all { it.contains("läuft") })
         // Fortsetzen bei 90 s: Das Bild muss auch dort stehen, nicht wieder bei 0
         assertTrue(results.toString(), results[1].substringAfter("Position ").substringBefore(" s").toLong() >= 85)

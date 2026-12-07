@@ -33,6 +33,22 @@ object VodRelay {
         var generation = 0L
         var upstream: HttpURLConnection? = null
         var client: Socket? = null
+
+        /** Ein neuerer Vorgang beim selben Anbieter läuft: dieser bekommt keine Verbindung mehr. */
+        var retired = false
+
+        /** Fürs Protokoll: wie viel VLC bekommen hat und wann zuletzt. */
+        @Volatile var delivered = 0L
+        @Volatile var lastData = 0L
+        @Volatile var range = ""
+    }
+
+    /** Fürs Protokoll: Stand des Vorgangs hinter [address] (eine Adresse aus [url]), sonst null. */
+    fun describe(address: String): String? {
+        val parts = address.substringAfter("://").split('/')
+        val ch = channels[parts.getOrNull(2)] ?: return null
+        val idle = if (ch.lastData == 0L) "noch nichts" else "zuletzt vor ${(System.currentTimeMillis() - ch.lastData) / 1000} s"
+        return "Vermittler ${ch.delivered / 1024} KB an VLC ($idle, Bereich ${ch.range.ifEmpty { "-" }})"
     }
 
     /** Vorgänge der letzten Aufrufe; ältere fallen weg. */
@@ -45,21 +61,52 @@ object VodRelay {
     /** Lokale Adresse, über die VLC [target] abspielt. */
     fun url(target: String): String {
         val id = ByteArray(8).also { random.nextBytes(it) }.joinToString("") { "%02x".format(it) }
+        // Der Anbieter zählt jede offene Verbindung. Ein älterer Vorgang (voriger Film, beendeter Player, doppelter
+        // Start) darf ihm keine mehr belegen, sonst wartet oder scheitert der neue.
+        val host = hostOf(target)
+        val old = synchronized(channels) { channels.values.filter { !it.retired && hostOf(it.target) == host } }
+        old.forEach { ch ->
+            synchronized(ch) {
+                ch.retired = true
+                ch.generation++
+                if (ch.upstream != null) AppLog.info("Vermittler: schließt die Verbindung des vorigen Abspielvorgangs")
+                ch.upstream?.disconnect()
+                ch.upstream = null
+                ch.client?.let { runCatching { it.close() } }
+                ch.client = null
+            }
+        }
         channels[id] = Channel(target)
         val name = URLEncoder.encode(target.substringBefore('?').substringAfterLast('/').ifEmpty { "video" }, "UTF-8").replace("+", "%20")
         return "http://127.0.0.1:${port()}/$token/$id/$name"
     }
 
+    private fun hostOf(target: String) = runCatching { java.net.URI(target).let { "${it.host}:${it.port}" } }.getOrDefault(target)
+
     @Synchronized
     private fun port(): Int {
-        socket?.let { return it.localPort }
+        socket?.takeIf { !it.isClosed }?.let { return it.localPort }
         val s = ServerSocket(0, 20, InetAddress.getByName("127.0.0.1"))
         socket = s
+        AppLog.info("Vermittler bereit auf Port ${s.localPort}")
         Thread({
             while (!s.isClosed) {
-                val c = runCatching { s.accept() }.getOrNull() ?: continue
-                Thread({ runCatching { serve(c) } }, "vermittler").apply { isDaemon = true }.start()
+                val c = try {
+                    s.accept()
+                } catch (e: IOException) {
+                    AppLog.info("Vermittler: Annahme fehlgeschlagen: ${e.message}")
+                    Thread.sleep(200)
+                    continue
+                }
+                Thread({
+                    try {
+                        serve(c)
+                    } catch (e: Exception) {
+                        AppLog.info("Vermittler: Fehler: $e")
+                    }
+                }, "vermittler").apply { isDaemon = true }.start()
             }
+            AppLog.info("Vermittler beendet")
         }, "vermittler-annahme").apply { isDaemon = true }.start()
         return s.localPort
     }
@@ -80,10 +127,15 @@ object VodRelay {
         // Nur eine Verbindung zum Anbieter je Abspielvorgang: die bisherige zuerst schließen
         val mine: Long
         synchronized(ch) {
+            if (ch.retired) {
+                answer("410 Gone")
+                return
+            }
             ch.upstream?.disconnect()
             ch.client?.let { old -> if (old !== c) runCatching { old.close() } }
             ch.upstream = null
             ch.client = c
+            ch.range = range ?: "alles"
             mine = ++ch.generation
         }
         val started = System.currentTimeMillis()
@@ -138,6 +190,8 @@ object VodRelay {
                             }
                             position += n
                             sent += n
+                            ch.delivered += n
+                            ch.lastData = System.currentTimeMillis()
                             attempt = 0
                         }
                     }

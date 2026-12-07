@@ -100,7 +100,7 @@ private interface CLib : Library {
  */
 object VlcLog {
     private const val WARNING = 3
-    private const val MAX_LINES = 400
+    private const val MAX_LINES = 600
 
     private val c: CLib? by lazy {
         runCatching { Native.load(if (io.github.phillhf.iptv.platform.Os.linux) "c" else "msvcrt", CLib::class.java) }.getOrNull()
@@ -112,9 +112,6 @@ object VlcLog {
     /** Bis hierhin (Zeitpunkt) auch Einzelheiten zu Verbindungen und Dateiformat mitschreiben. */
     @Volatile var detailsUntil = 0L
 
-    /** Module, deren Einzelheiten beim Start eines Films zählen: Verbindungen und Anfragen. */
-    private val detailModules = setOf("http", "https", "access", "tls", "gnutls", "prefetch", "main", "mkv", "avcodec")
-
     val callback = object : LibVlc.LogCallback {
         override fun invoke(data: Pointer?, level: Int, ctx: Pointer?, fmt: Pointer?, args: Pointer?) {
             if (fmt == null || lines.get() >= MAX_LINES) return
@@ -124,7 +121,6 @@ object VlcLog {
                 val module = PointerByReference()
                 Vlc.lib.libvlc_log_get_context(ctx, module, PointerByReference(), com.sun.jna.ptr.IntByReference())
                 val name = module.value?.getString(0).orEmpty()
-                if (details && name !in detailModules) return
                 // Den Aufbau der MKV-Datei (lange Baumlisten) braucht es nicht
                 val buf = ByteArray(1024)
                 val text = c?.let { lib ->

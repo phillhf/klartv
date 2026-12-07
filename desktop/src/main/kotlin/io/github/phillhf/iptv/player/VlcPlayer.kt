@@ -270,7 +270,18 @@ class VlcPlayer(maxWidth: Int = 1920, maxHeight: Int = 1080) {
 
     private fun since() = System.currentTimeMillis() - loadedAt
 
-    fun load(item: PlayItem, positionMs: Long) {
+    /** Adresse, die VLC gerade öffnet (bei Filmen die des Vermittlers). */
+    @Volatile
+    private var address = ""
+
+    // Tests erzwingen den FFmpeg-Leser über klartv.mkvFfmpeg
+    fun load(item: PlayItem, positionMs: Long) = start(item, positionMs, ffmpeg = System.getProperty("klartv.mkvFfmpeg") == "true")
+
+    /**
+     * [ffmpeg]: MKV mit dem Dateileser von FFmpeg statt dem von VLC öffnen. Der eigene MKV-Leser von VLC bleibt bei
+     * manchen Dateien und Anbietern beim Öffnen hängen; dann ein zweiter Versuch damit.
+     */
+    private fun start(item: PlayItem, positionMs: Long, ffmpeg: Boolean) {
         VlcLog.reset()
         val started = System.currentTimeMillis()
         loadedAt = started
@@ -278,7 +289,7 @@ class VlcPlayer(maxWidth: Int = 1920, maxHeight: Int = 1080) {
         val ext = item.url.substringBefore('?').substringAfterLast('/').substringAfterLast('.', "").take(8)
         // Mit Titel, damit man den Film im Protokoll wiederfindet
         val name = listOfNotNull(item.title.takeIf { it.isNotBlank() }, item.subtitle?.takeIf { it.isNotBlank() }).joinToString(" – ")
-        AppLog.info("Abspielen ${if (item.live) "live" else "Datei"} ${ext.ifEmpty { "-" }} „$name“: ${item.url}${if (positionMs > 0) " ab ${positionMs / 1000} s" else ""}")
+        AppLog.info("Abspielen ${if (item.live) "live" else "Datei"} ${ext.ifEmpty { "-" }} „$name“: ${item.url}${if (positionMs > 0) " ab ${positionMs / 1000} s" else ""}${if (ffmpeg) " (zweiter Versuch mit FFmpeg-Leser)" else ""}")
         // Viele Anbieter erlauben nur eine Verbindung: Läuft gerade noch ein anderer Player (Vorschau, Kachel)?
         val others = synchronized(alive) { alive.filter { it !== this && it.playing } }
         if (others.isNotEmpty()) AppLog.info("Gleichzeitig laufen noch ${others.size} andere Player")
@@ -290,11 +301,18 @@ class VlcPlayer(maxWidth: Int = 1920, maxHeight: Int = 1080) {
             if (loadedAt == started && !ready && !released) AppLog.info("Nach 30 s noch kein Bild, Puffer ${buffered.toInt()} %")
         }.apply { isDaemon = true }.start()
         // Filme und Folgen: in der ersten Minute alle 5 Sekunden festhalten, wie weit VLC ist (gelesen, verarbeitet, Bilder)
+        val mkv = ext.equals("mkv", true)
         if (!item.live) Thread {
             for (second in 5..60 step 5) {
                 Thread.sleep(5_000)
                 if (loadedAt != started || released) return@Thread
                 AppLog.info("Status nach $second s: ${status()}")
+                // Hängt VLC nach 15 s noch beim Öffnen einer MKV-Datei: noch einmal mit dem Leser von FFmpeg
+                if (second == 15 && mkv && !ffmpeg && !ready && vlc.libvlc_media_player_get_state(player) == 1) {
+                    AppLog.info("MKV hängt beim Öffnen, neuer Versuch mit dem FFmpeg-Leser")
+                    start(item, positionMs, ffmpeg = true)
+                    return@Thread
+                }
             }
         }.apply { isDaemon = true }.start()
         time = positionMs.coerceAtLeast(0)
@@ -308,9 +326,11 @@ class VlcPlayer(maxWidth: Int = 1920, maxHeight: Int = 1080) {
             ready = false
             lastStats = PlaybackStats()
             // Filme und Folgen vom Anbieter über den Vermittler: immer nur eine Verbindung (siehe VodRelay)
-            val address = if (relayed(item)) VodRelay.url(item.url) else item.url
-            val media = vlc.libvlc_media_new_location(Vlc.instance(Vlc.options()), address) ?: return@run
+            val target = if (relayed(item)) VodRelay.url(item.url) else item.url
+            address = target
+            val media = vlc.libvlc_media_new_location(Vlc.instance(Vlc.options()), target) ?: return@run
             vlc.libvlc_media_add_option(media, ":http-user-agent=${Http.USER_AGENT}")
+            if (ffmpeg) vlc.libvlc_media_add_option(media, ":demux=avformat")
             if (positionMs > 0) vlc.libvlc_media_add_option(media, ":start-time=${positionMs / 1000}")
             vlc.libvlc_media_player_set_media(player, media)
             vlc.libvlc_media_release(media)
@@ -425,7 +445,8 @@ class VlcPlayer(maxWidth: Int = 1920, maxHeight: Int = 1080) {
                 vlc.libvlc_media_release(media)
             }
         } ?: "kein Medium"
-        "$state, $counts, Puffer ${buffered.toInt()} %, Zeit ${time / 1000} s"
+        val relay = VodRelay.describe(address)?.let { ", $it" }.orEmpty()
+        "$state, $counts, Puffer ${buffered.toInt()} %, Zeit ${time / 1000} s$relay"
     }.getOrElse { "unbekannt (${it.message})" }
 
     /** Letzte bekannte Werte; holt im Hintergrund schon die nächsten. */
