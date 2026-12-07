@@ -22,12 +22,12 @@ warte 8095
 [ "$(ps -o user= -p "$(systemctl show -p MainPID --value klartv-server)")" = klartv ] || fail "Dienst läuft nicht als Benutzer klartv"
 [ "$(sudo stat -c '%U %a' /var/lib/klartv-server)" = "klartv 700" ] || fail "Datenordner nicht nur für klartv"
 curl -fs http://127.0.0.1:8095/api/session | tee /dev/stderr | grep -q '"setupNeeded":true' || fail "Neuer Server sollte Einrichtung verlangen"
-klartv-server hilfe | grep -q einrichten
+klartv-server hilfe > /tmp/hilfe.txt; grep -q einrichten /tmp/hilfe.txt
 klartv-server version | grep -q "Klar TV Server"
-sudo klartv-server info | grep -q "http://localhost:8095" || fail "Info zeigt keine Adresse"
+sudo klartv-server info > /tmp/info.txt; grep -q "http://localhost:8095" /tmp/info.txt || fail "Info zeigt keine Adresse"
 sudo klartv-server stopp
 ! systemctl is-active --quiet klartv-server || fail "Stopp hält den Dienst nicht an"
-sudo klartv-server info | grep -q "Dienst: angehalten" || fail "Info zeigt Stopp nicht"
+sudo klartv-server info > /tmp/info.txt; grep -q "Dienst: angehalten" /tmp/info.txt || fail "Info zeigt Stopp nicht"
 sudo klartv-server start
 warte 8095
 
