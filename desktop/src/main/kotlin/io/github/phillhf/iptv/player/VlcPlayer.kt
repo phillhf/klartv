@@ -185,9 +185,13 @@ class VlcPlayer(maxWidth: Int = 1920, maxHeight: Int = 1080) {
         Vlc.EVENT_TIME, Vlc.EVENT_LENGTH, Vlc.EVENT_VOUT, Vlc.EVENT_ES_ADDED,
     )
 
+    /** Nummer des aktuellen VLC-Players; Meldungen eines ersetzten tragen eine alte und werden übergangen. */
+    @Volatile
+    private var playerId = 1L
+
     private val callback = object : LibVlc.EventCallback {
         override fun invoke(event: Pointer, data: Pointer?) {
-            if (released) return
+            if (released || Pointer.nativeValue(data) != playerId) return
             when (event.getInt(0)) {
                 Vlc.EVENT_BUFFERING -> {
                     buffered = event.getFloat(16)
@@ -197,7 +201,7 @@ class VlcPlayer(maxWidth: Int = 1920, maxHeight: Int = 1080) {
                 Vlc.EVENT_PLAYING -> {
                     if (!ready) AppLog.info("Läuft nach ${since()} ms")
                     playing = true
-                    run {
+                    command {
                         vlc.libvlc_media_player_set_rate(player, speed)
                         applyVolume()
                         vlc.libvlc_audio_set_delay(player, audioDelayMs * 1000L)
@@ -217,13 +221,13 @@ class VlcPlayer(maxWidth: Int = 1920, maxHeight: Int = 1080) {
                 }
                 Vlc.EVENT_TIME -> time = event.getLong(16)
                 Vlc.EVENT_LENGTH -> length = event.getLong(16)
-                Vlc.EVENT_VOUT -> run {
+                Vlc.EVENT_VOUT -> command {
                     val a = Vlc.aspect(player)
                     ui { aspect = a }
                 }
                 // VLC schaltet als Standard markierte Untertitel von selbst ein
                 Vlc.EVENT_ES_ADDED -> if (event.getInt(16) == Vlc.TRACK_TEXT && !textChosen) {
-                    run { if (!textChosen) vlc.libvlc_video_set_spu(player, -1) }
+                    command { if (!textChosen) vlc.libvlc_video_set_spu(player, -1) }
                 }
                 // Meldungen des alten Films beim Wechsel gehören nicht zum neuen
                 Vlc.EVENT_END -> if (!switching) {
@@ -255,14 +259,14 @@ class VlcPlayer(maxWidth: Int = 1920, maxHeight: Int = 1080) {
         // VLC hält nur nackte Adressen: Bis zum Freigeben darf nichts davon aufgeräumt werden
         synchronized(alive) { alive += this }
         Native.setCallbackThreadInitializer(callback, CallbackThreadInitializer(true, false, "vlc-ereignis"))
-        connect(player)
+        connect(player, playerId)
     }
 
-    private fun connect(p: Pointer) {
+    private fun connect(p: Pointer, id: Long) {
         vlc.libvlc_video_set_callbacks(p, sink.lock, null, sink.display, null)
         vlc.libvlc_video_set_format_callbacks(p, sink.setup, sink.cleanup)
         val manager = vlc.libvlc_media_player_event_manager(p)
-        events.forEach { vlc.libvlc_event_attach(manager, it, callback, null) }
+        events.forEach { vlc.libvlc_event_attach(manager, it, callback, Pointer(id)) }
     }
 
     /**
@@ -272,9 +276,10 @@ class VlcPlayer(maxWidth: Int = 1920, maxHeight: Int = 1080) {
     private fun replacePlayer() {
         val old = player
         val fresh = vlc.libvlc_media_player_new(Vlc.instance(Vlc.options())) ?: return
-        val manager = vlc.libvlc_media_player_event_manager(old)
-        events.forEach { vlc.libvlc_event_detach(manager, it, callback, null) }
-        connect(fresh)
+        // Nicht abmelden: Das wartet auf laufende Meldungen des hängenden Players. Seine alte Nummer reicht.
+        val id = playerId + 1
+        connect(fresh, id)
+        playerId = id
         player = fresh
         AppLog.info("VLC hängt, neuer Player; der alte wird im Hintergrund beendet")
         Thread({
@@ -289,7 +294,12 @@ class VlcPlayer(maxWidth: Int = 1920, maxHeight: Int = 1080) {
 
     private fun ui(block: () -> Unit) = SwingUtilities.invokeLater { if (!released) block() }
 
-    private fun run(block: () -> Unit) {
+    /**
+     * Führt [block] auf dem Befehlsfaden aus, nie im Aufrufer. Wichtig in VLC-Meldungen: VLC ruft sie mit gesperrten
+     * Innereien auf; wer dort selbst VLC aufruft (Untertitel aus, Lautstärke), blockiert VLC für immer. Bewusst nicht
+     * „run“ genannt: Im Meldungsobjekt griff sonst Kotlins run und lief sofort.
+     */
+    private fun command(block: () -> Unit) {
         try {
             worker.execute { if (!released) block() }
         } catch (_: RejectedExecutionException) {
@@ -321,15 +331,14 @@ class VlcPlayer(maxWidth: Int = 1920, maxHeight: Int = 1080) {
     private var retried = false
 
     /**
-     * MKV vom Anbieter öffnet der Leser von FFmpeg: Der eigene MKV-Leser von VLC bleibt bei manchen Dateien nach dem
-     * Erkennen der Spuren stehen. Tests wählen den Leser über klartv.mkvReader (ffmpeg oder vlc).
+     * MKV öffnet der eigene Leser von VLC; hängt er, versucht es der von FFmpeg (siehe [retryOtherReader]). Tests
+     * wählen den Leser über klartv.mkvReader (ffmpeg oder vlc).
      */
     fun load(item: PlayItem, positionMs: Long) {
-        val mkv = item.url.substringBefore('?').substringAfterLast('/').endsWith(".mkv", true)
         val ffmpeg = when (System.getProperty("klartv.mkvReader")) {
             "vlc" -> false
             "ffmpeg" -> true
-            else -> mkv && relayed(item)
+            else -> false
         }
         retried = false
         start(item, positionMs, ffmpeg)
@@ -392,7 +401,7 @@ class VlcPlayer(maxWidth: Int = 1920, maxHeight: Int = 1080) {
         ended = false
         textChosen = AppSettings.subtitlesOn
         lastStats = PlaybackStats()
-        run {
+        command {
             vlc.libvlc_media_player_stop(player)
             switching = false
             ready = false
@@ -400,7 +409,7 @@ class VlcPlayer(maxWidth: Int = 1920, maxHeight: Int = 1080) {
             // Filme und Folgen vom Anbieter über den Vermittler: immer nur eine Verbindung (siehe VodRelay)
             val target = if (relayed(item)) VodRelay.url(item.url) else item.url
             address = target
-            val media = vlc.libvlc_media_new_location(Vlc.instance(Vlc.options()), target) ?: return@run
+            val media = vlc.libvlc_media_new_location(Vlc.instance(Vlc.options()), target) ?: return@command
             vlc.libvlc_media_add_option(media, ":http-user-agent=${Http.USER_AGENT}")
             if (ffmpeg) vlc.libvlc_media_add_option(media, ":demux=avformat")
             if (positionMs > 0) vlc.libvlc_media_add_option(media, ":start-time=${positionMs / 1000}")
@@ -421,7 +430,7 @@ class VlcPlayer(maxWidth: Int = 1920, maxHeight: Int = 1080) {
         return host.isNotEmpty() && host != "127.0.0.1" && host != "localhost" && host != "[::1]"
     }
 
-    fun play() = run {
+    fun play() = command {
         if (ended) {
             // Nach Ende oder Fehler muss VLC das Medium neu anfangen
             ended = false
@@ -430,17 +439,17 @@ class VlcPlayer(maxWidth: Int = 1920, maxHeight: Int = 1080) {
         vlc.libvlc_media_player_play(player)
     }
 
-    fun pause() = run { vlc.libvlc_media_player_set_pause(player, 1) }
+    fun pause() = command { vlc.libvlc_media_player_set_pause(player, 1) }
 
     fun stop() {
         ready = false
-        run { vlc.libvlc_media_player_stop(player) }
+        command { vlc.libvlc_media_player_stop(player) }
         sink.clear()
     }
 
     fun seekTo(ms: Long) {
         time = ms.coerceAtLeast(0)
-        run { vlc.libvlc_media_player_set_time(player, ms.coerceAtLeast(0)) }
+        command { vlc.libvlc_media_player_set_time(player, ms.coerceAtLeast(0)) }
     }
 
     val positionMs: Long get() = time
@@ -451,21 +460,21 @@ class VlcPlayer(maxWidth: Int = 1920, maxHeight: Int = 1080) {
 
     fun textTracks(): List<Track> = Vlc.descriptions(vlc.libvlc_video_get_spu_description(player), vlc.libvlc_video_get_spu(player))
 
-    fun selectAudio(id: String) = run { vlc.libvlc_audio_set_track(player, id.toInt()) }
+    fun selectAudio(id: String) = command { vlc.libvlc_audio_set_track(player, id.toInt()) }
 
     fun selectText(id: String?) {
         textChosen = id != null
-        run { vlc.libvlc_video_set_spu(player, id?.toInt() ?: -1) }
+        command { vlc.libvlc_video_set_spu(player, id?.toInt() ?: -1) }
     }
 
     fun addSubtitle(uri: String) {
         textChosen = true
-        run { vlc.libvlc_media_player_add_slave(player, 0, uri, 1) }
+        command { vlc.libvlc_media_player_add_slave(player, 0, uri, 1) }
     }
 
     fun setSpeed(value: Float) {
         speed = value
-        run { vlc.libvlc_media_player_set_rate(player, value) }
+        command { vlc.libvlc_media_player_set_rate(player, value) }
     }
 
     /** Tonversatz in ms, positiv = Ton später. VLC vergisst ihn bei jedem neuen Medium, deshalb auch beim Abspielen setzen. */
@@ -473,13 +482,13 @@ class VlcPlayer(maxWidth: Int = 1920, maxHeight: Int = 1080) {
 
     fun setAudioDelay(ms: Int) {
         audioDelayMs = ms
-        run { vlc.libvlc_audio_set_delay(player, ms * 1000L) }
+        command { vlc.libvlc_audio_set_delay(player, ms * 1000L) }
     }
 
     /** 0..1 */
     fun setVolume(value: Float) {
         volume = value
-        run { applyVolume() }
+        command { applyVolume() }
     }
 
     private fun applyVolume() {
@@ -523,8 +532,8 @@ class VlcPlayer(maxWidth: Int = 1920, maxHeight: Int = 1080) {
 
     /** Letzte bekannte Werte; holt im Hintergrund schon die nächsten. */
     fun stats(): PlaybackStats {
-        run {
-            val media = vlc.libvlc_media_player_get_media(player) ?: return@run
+        command {
+            val media = vlc.libvlc_media_player_get_media(player) ?: return@command
             try {
                 // libvlc_media_stats_t: lauter 4-Byte-Felder, Datenrate in Byte je Millisekunde
                 if (vlc.libvlc_media_get_stats(media, statsBuffer) != 0) {
@@ -551,7 +560,7 @@ class VlcPlayer(maxWidth: Int = 1920, maxHeight: Int = 1080) {
             released = true
             vlc.libvlc_media_player_stop(player)
             val manager = vlc.libvlc_media_player_event_manager(player)
-            events.forEach { vlc.libvlc_event_detach(manager, it, callback, null) }
+            events.forEach { vlc.libvlc_event_detach(manager, it, callback, Pointer(playerId)) }
             vlc.libvlc_media_player_release(player)
             synchronized(alive) { alive -= this }
             SwingUtilities.invokeLater { sink.clear() }
