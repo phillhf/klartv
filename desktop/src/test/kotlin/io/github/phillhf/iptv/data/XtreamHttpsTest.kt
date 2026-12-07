@@ -7,7 +7,7 @@ import org.junit.Test
 import java.io.IOException
 import java.net.InetSocketAddress
 
-/** Anbieter, die eine https-Adresse ausgeben, deren Server aber nur http spricht. */
+/** Nur Desktop: Android-Unit-Tests haben kein echtes org.json. Anbieter, die eine https-Adresse ausgeben, deren Server aber nur http spricht. */
 class XtreamHttpsTest {
     private fun server(code: Int = 200, body: String) = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 5).apply {
         createContext("/") { ex ->
