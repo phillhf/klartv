@@ -77,8 +77,44 @@ jobs:
           retention-days: 1
           compression-level: 0
 
+  # Linux-Server als .deb für x64 und ARM (Raspberry Pi), ebenfalls ohne Schlüssel
+  linux-server:
+    if: github.ref == 'refs/heads/main'
+    strategy:
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
+
+      - name: .deb bauen
+        run: bash tools/linux-server-deb.sh
+
+      - name: Installieren, einrichten, deinstallieren
+        run: bash tools/linux-server-smoke.sh
+
+      - name: Architektur merken
+        run: echo "ARCH=$(dpkg --print-architecture)" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: linux-server-${{ env.ARCH }}
+          path: linux/*.deb
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
   release:
-    needs: [windows, linux]
+    needs: [windows, linux, linux-server]
     # Der Signaturschlüssel liegt in dieser Umgebung und ist nur vom Zweig main aus erreichbar.
     # Die Bausteine sind auf feste Stände festgelegt, damit niemand über sie an den Schlüssel kommt.
     if: github.ref == 'refs/heads/main'
@@ -127,6 +163,12 @@ jobs:
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           name: linux-deb
+          path: ${{ runner.temp }}/windows
+
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          pattern: linux-server-*
+          merge-multiple: true
           path: ${{ runner.temp }}/windows
 
       # App und Server installieren ein Update nur, wenn diese Signatur passt
@@ -178,6 +220,7 @@ jobs:
           cp "$RUNNER_TEMP/windows/KlarTV-$VERSION-Windows-Setup.exe" .
           cp "$RUNNER_TEMP/windows/KlarTV-$VERSION-Windows-Server-Setup.exe" .
           cp "$RUNNER_TEMP/windows/KlarTV-$VERSION-Linux.deb" .
+          cp "$RUNNER_TEMP/windows/KlarTV-$VERSION-Linux-Server-amd64.deb" "$RUNNER_TEMP/windows/KlarTV-$VERSION-Linux-Server-arm64.deb" .
           cp "$RUNNER_TEMP"/windows/*.sig "$RUNNER_TEMP"/windows/*.vsig .
           sed "s/@V@/$VERSION/g" .github/release-notes.md > "$RUNNER_TEMP/notes.md"
-          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "Klar TV $VERSION" --generate-notes --notes-file "$RUNNER_TEMP/notes.md" KlarTV-"$VERSION"*.aab KlarTV-"$VERSION"*.apk KlarTV-"$VERSION"*.exe KlarTV-"$VERSION"*.exe.sig KlarTV-"$VERSION"*.exe.vsig KlarTV-"$VERSION"-Linux.deb KlarTV-"$VERSION"-Linux.deb.sig KlarTV-"$VERSION"-Linux.deb.vsig
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "Klar TV $VERSION" --generate-notes --notes-file "$RUNNER_TEMP/notes.md" KlarTV-"$VERSION"*.aab KlarTV-"$VERSION"*.apk KlarTV-"$VERSION"*.exe KlarTV-"$VERSION"*.exe.sig KlarTV-"$VERSION"*.exe.vsig KlarTV-"$VERSION"-Linux.deb KlarTV-"$VERSION"-Linux.deb.sig KlarTV-"$VERSION"-Linux.deb.vsig KlarTV-"$VERSION"-Linux-Server-*.deb KlarTV-"$VERSION"-Linux-Server-*.deb.sig KlarTV-"$VERSION"-Linux-Server-*.deb.vsig

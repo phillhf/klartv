@@ -1,6 +1,6 @@
 # Klar TV Server
 
-Klar TV im Browser: Der Server läuft bei dir zu Hause auf einem Windows-PC oder Windows-Server und zeigt Live-TV, Programmführer, Filme und Serien deines eigenen IPTV-Anbieters als Webseite. Damit schaust du auf Geräten ohne die App, etwa im Browser deines Autos, im Büro oder am Laptop.
+Klar TV im Browser: Der Server läuft bei dir zu Hause auf einem Windows-PC, Windows-Server, Linux-Rechner oder Raspberry Pi und zeigt Live-TV, Programmführer, Filme und Serien deines eigenen IPTV-Anbieters als Webseite. Damit schaust du auf Geräten ohne die App, etwa im Browser deines Autos, im Büro oder am Laptop.
 
 ```
 Browser (Auto, Laptop …) ──https──▶ dein Tunnel (z. B. Cloudflare) ──▶ Klar TV Server zu Hause ──▶ IPTV-Anbieter
@@ -15,6 +15,31 @@ Browser (Auto, Laptop …) ──https──▶ dein Tunnel (z. B. Cloudflare) �
 5. Unter **Einstellungen** den Anbieter eintragen oder alles aus der Klar-TV-App übernehmen: **„Aus der App übernehmen (QR-Code)“**. In der App wählst du dann Einstellungen → Geräte abgleichen → „Code des anderen Geräts scannen“ → „Stand von hier dorthin senden“.
 
 Die Ersteinrichtung geht aus Sicherheitsgründen nur aus dem eigenen Netz, nicht über den Tunnel.
+
+## Linux (auch Raspberry Pi), komplett im Terminal
+
+Für Debian 12+, Ubuntu 22.04+, Raspberry Pi OS (64 Bit) und Linux Mint. Ein Bildschirm ist nicht nötig, geschaut wird im Browser eines anderen Geräts.
+
+1. Paket aus dem [Release](https://github.com/phillhf/klartv/releases/latest) holen: `KlarTV-<Version>-Linux-Server-amd64.deb` für PC, Mini-PC und VM, `…-arm64.deb` für Raspberry Pi 4/5 und andere ARM-Rechner.
+2. Installieren: `sudo apt install ./KlarTV-<Version>-Linux-Server-amd64.deb`. FFmpeg kommt automatisch mit, Java steckt im Paket. Der Dienst **klartv-server** läuft danach unter einem eigenen Benutzer ohne Anmeldung und startet mit dem Rechner.
+3. Einrichten: `sudo klartv-server einrichten`. Der Assistent fragt Benutzername und Passwort für die Weboberfläche, den Port (Standard **8095**) und den Anbieter (Xtream oder M3U, wird gleich geprüft). Passwörter werden verdeckt eingegeben und nie als Befehlsargument übergeben.
+4. Im Browser `http://<IP-des-Servers>:8095` öffnen, die Adressen zeigt `klartv-server status`.
+
+| Befehl | Wirkung |
+|---|---|
+| `sudo klartv-server einrichten` | Anmeldung, Port und Anbieter in einem Durchgang |
+| `sudo klartv-server benutzer` | Benutzername und Passwort ändern |
+| `sudo klartv-server port 8096` | Port ändern, der Dienst startet neu |
+| `sudo klartv-server anbieter` | weiteren Anbieter eintragen, er wird aktiv |
+| `sudo klartv-server anbieter-liste` | eingetragene Anbieter (ohne Zugangsdaten) |
+| `sudo klartv-server status` | Dienst, Version, Port, Einrichtung, Adressen |
+| `sudo klartv-server protokoll` | letzte Meldungen |
+| `sudo klartv-server neustart` | Dienst neu starten |
+| `sudo klartv-server update` | neue Version suchen, Signatur prüfen, installieren |
+| `sudo apt remove klartv-server` | deinstallieren, Daten bleiben |
+| `sudo apt purge klartv-server` | deinstallieren, Daten und Dienstbenutzer löschen |
+
+Alles Weitere (Programmführer, Abgleich per QR-Code, Kindersicherung) geht wie unter Windows in der Weboberfläche. Daten liegen unter `/var/lib/klartv-server`, nur für den Dienstbenutzer lesbar. Mit aktiver Firewall (ufw) den Port im Heimnetz freigeben, z. B. `sudo ufw allow from 192.168.0.0/16 to any port 8095`.
 
 ## Von unterwegs: Cloudflare Tunnel
 

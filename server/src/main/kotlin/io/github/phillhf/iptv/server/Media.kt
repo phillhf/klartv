@@ -16,8 +16,13 @@ import java.util.logging.Logger
  */
 class Media(private val tools: File) {
     private val log = Logger.getLogger("Media")
-    private val ffmpeg = File(tools, "ffmpeg.exe").takeIf { it.exists() } ?: File(tools, "ffmpeg")
-    private val ffprobe = File(tools, "ffprobe.exe").takeIf { it.exists() } ?: File(tools, "ffprobe")
+    // Windows: mitgeliefert unter tools. Linux: FFmpeg des Systems (Abhängigkeit des Pakets).
+    private val ffmpeg = find("ffmpeg")
+    private val ffprobe = find("ffprobe")
+
+    private fun find(name: String): File =
+        listOf(File(tools, "$name.exe"), File(tools, name), File("/usr/bin/$name"), File("/usr/local/bin/$name")).firstOrNull { it.exists() }
+            ?: File(tools, name)
 
     val available: Boolean get() = ffmpeg.exists() && ffprobe.exists()
 

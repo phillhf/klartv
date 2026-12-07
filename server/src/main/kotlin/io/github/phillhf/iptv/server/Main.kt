@@ -29,9 +29,13 @@ class Config(private val file: File) {
     }
 }
 
-/** Datenordner: beim Dienst unter ProgramData, für Tests frei wählbar. */
+/**
+ * Datenordner: Windows-Dienst unter ProgramData, Linux-Dienst unter /var/lib/klartv-server (KLARTV_DATA aus der
+ * Dienstdatei), für Tests frei wählbar.
+ */
 fun dataDir(): File = File(
     System.getProperty("klartv.data")
+        ?: System.getenv("KLARTV_DATA")?.takeIf { it.isNotBlank() }
         ?: ((System.getenv("ProgramData") ?: System.getProperty("user.home")) + File.separator + "Klar TV Server"),
 )
 
@@ -43,6 +47,18 @@ fun toolsDir(): File = System.getProperty("klartv.tools")?.let(::File)
 fun main(args: Array<String>) {
     val dir = dataDir()
     dir.mkdirs()
+    // Einrichtung im Terminal (Linux: klartv-server einrichten), ohne Webserver
+    if (args.firstOrNull() == "cli") {
+        System.setProperty("java.awt.headless", "true")
+        if (System.getProperty("jdk.net.unixdomain.tmpdir") == null) {
+            System.setProperty("jdk.net.unixdomain.tmpdir", File(dir, "tmp").apply { mkdirs() }.path)
+        }
+        SecureFile.machine = true
+        val context = AppContext(dir)
+        AppSettings.init(context)
+        I18n.init(context)
+        exitProcess(Cli.run(args.drop(1), context, dir))
+    }
     // Java braucht für interne Verbindungen einen kurzen Pfad; ein langer TEMP-Ordner lässt den Webserver scheitern
     if (System.getProperty("jdk.net.unixdomain.tmpdir") == null) {
         System.setProperty("jdk.net.unixdomain.tmpdir", File(dir, "tmp").apply { mkdirs() }.path)
@@ -64,8 +80,10 @@ fun main(args: Array<String>) {
 
     val core = Core(context)
     val media = Media(toolsDir())
-    // Nur der installierte Dienst aktualisiert sich selbst, nicht ein Testlauf aus dem Quelltext
-    val update = if (System.getProperty("klartv.noUpdate") == null && System.getProperty("compose.application.resources.dir") != null) AutoUpdate(context, dir) { media.busy } else null
+    // Nur der installierte Windows-Dienst aktualisiert sich selbst, nicht ein Testlauf aus dem Quelltext. Unter Linux
+    // läuft der Dienst ohne Rechte zum Installieren: dort `sudo klartv-server update`.
+    val windows = System.getProperty("os.name").orEmpty().startsWith("Windows")
+    val update = if (windows && System.getProperty("klartv.noUpdate") == null && System.getProperty("compose.application.resources.dir") != null) AutoUpdate(context, dir) { media.busy } else null
     // Logos vom eigenen Anbieter dürfen auch aus dem Heimnetz kommen, alles andere Interne nicht
     val providerHosts = {
         core.accounts().flatMap { listOf(it.server, it.m3uUrl) + it.epgUrls }

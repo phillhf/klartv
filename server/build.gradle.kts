@@ -103,7 +103,9 @@ val tools by tasks.registering {
     }
 }
 
-tasks.matching { it.name == "prepareAppResources" }.configureEach { dependsOn(tools) }
+// Nur das Windows-Paket bringt FFmpeg und den Dienst-Starter mit; Linux nimmt FFmpeg aus dem System
+val onWindows = System.getProperty("os.name").startsWith("Windows")
+if (onWindows) tasks.matching { it.name == "prepareAppResources" }.configureEach { dependsOn(tools) }
 
 tasks.test {
     dependsOn(tools)

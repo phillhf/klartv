@@ -1,0 +1,30 @@
+[Unit]
+Description=Klar TV Server (IPTV im Browser)
+Documentation=https://github.com/phillhf/klartv/blob/main/server/README.md
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=klartv
+Group=klartv
+Environment=KLARTV_DATA=/var/lib/klartv-server
+ExecStart=/opt/klartv-server/bin/KlarTV-Server
+Restart=on-failure
+RestartSec=5
+# Strg+C-Ende abwarten, damit laufende Streams sauber schließen
+TimeoutStopSec=20
+# Abschotten: Schreiben nur in den eigenen Datenordner
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+ReadWritePaths=/var/lib/klartv-server
+
+[Install]
+WantedBy=multi-user.target

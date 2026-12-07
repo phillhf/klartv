@@ -1,0 +1,24 @@
+#!/bin/sh
+# Eigener Benutzer ohne Anmeldung, Datenordner nur für ihn, Dienst starten.
+set -e
+if [ "$1" = "configure" ]; then
+  if ! getent passwd klartv >/dev/null; then
+    useradd --system --user-group --home-dir /var/lib/klartv-server --no-create-home --shell /usr/sbin/nologin --comment "Klar TV Server" klartv
+  fi
+  mkdir -p /var/lib/klartv-server
+  chown -R klartv:klartv /var/lib/klartv-server
+  chmod 700 /var/lib/klartv-server
+  if [ -d /run/systemd/system ]; then
+    systemctl daemon-reload
+    systemctl enable klartv-server >/dev/null 2>&1 || true
+    systemctl restart klartv-server
+  fi
+  if [ -z "$2" ]; then
+    echo ""
+    echo "Klar TV Server ist installiert und läuft."
+    echo "Jetzt einrichten:  sudo klartv-server einrichten"
+    echo "Alle Befehle:      klartv-server hilfe"
+    echo ""
+  fi
+fi
+exit 0

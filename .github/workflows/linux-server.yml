@@ -1,0 +1,36 @@
+name: Linux-Server
+
+# Baut das .deb des Klar TV Servers für x64 und ARM (Raspberry Pi), installiert es auf frischem Ubuntu,
+# richtet ihn komplett im Terminal ein, meldet sich an und deinstalliert ihn wieder.
+on:
+  push:
+    branches: [main]
+    paths: ['server/**', 'jvm/**', 'app/src/shared/**', 'app/src/main/assets/**', 'app/build.gradle.kts', 'gradle/**', 'tools/linux-server-*.sh', 'tools/demo_server.py', '.github/workflows/linux-server.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux-server:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
+
+      - name: .deb bauen
+        run: bash tools/linux-server-deb.sh
+
+      - name: Installieren, im Terminal einrichten, anmelden, deinstallieren
+        run: bash tools/linux-server-smoke.sh

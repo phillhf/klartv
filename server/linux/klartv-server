@@ -1,0 +1,105 @@
+#!/bin/bash
+# Steuerung des Klar TV Servers im Terminal. Änderungen brauchen root (sudo).
+set -euo pipefail
+
+APP=/opt/klartv-server/bin/KlarTV-Server
+DATA=/var/lib/klartv-server
+SERVICE=klartv-server
+USER_NAME=klartv
+
+hilfe() {
+  cat <<'TEXT'
+Klar TV Server – Befehle (Änderungen mit sudo):
+
+  klartv-server einrichten     Alles auf einmal: Anmeldung, Port, Anbieter
+  klartv-server benutzer       Benutzername und Passwort der Weboberfläche setzen
+  klartv-server port [NUMMER]  Port der Weboberfläche ändern (Standard 8095)
+  klartv-server anbieter       Anbieter eintragen (Xtream oder M3U), wird gleich geprüft
+  klartv-server anbieter-liste Eingetragene Anbieter zeigen
+  klartv-server status         Dienst, Version, Adresse und Einrichtung zeigen
+  klartv-server protokoll      Die letzten Meldungen des Servers zeigen
+  klartv-server neustart       Dienst neu starten
+  klartv-server update         Neue Version suchen, Signatur prüfen und installieren
+  klartv-server version        Version zeigen
+
+Deinstallieren: sudo apt remove klartv-server (Daten bleiben)
+                sudo apt purge klartv-server  (Daten und Benutzer werden gelöscht)
+TEXT
+}
+
+root() {
+  if [ "$(id -u)" -ne 0 ]; then
+    exec sudo "$0" "$@"
+  fi
+}
+
+# Befehl des Servers als Dienstbenutzer, damit alle Dateien ihm gehören
+cli() {
+  runuser -u "$USER_NAME" -- env KLARTV_DATA="$DATA" "$APP" cli "$@"
+}
+
+# Während der Änderung ruht der Dienst, sonst überschreibt er sie beim Beenden
+aendern() {
+  local lief=0
+  if systemctl is-active --quiet "$SERVICE"; then lief=1; systemctl stop "$SERVICE"; fi
+  local rc=0
+  "$@" || rc=$?
+  if [ "$lief" -eq 1 ] || [ "${STARTEN:-0}" -eq 1 ]; then systemctl start "$SERVICE"; fi
+  return $rc
+}
+
+adressen() {
+  local port
+  port=$(grep -oP '^port=\K[0-9]+' "$DATA/server.properties" 2>/dev/null || echo 8095)
+  echo "Weboberfläche: http://localhost:$port"
+  for ip in $(hostname -I 2>/dev/null); do
+    case "$ip" in *:*) ;; *) echo "               http://$ip:$port" ;; esac
+  done
+}
+
+befehl="${1:-hilfe}"
+case "$befehl" in
+  einrichten)
+    root "$@"
+    echo "== Klar TV Server einrichten =="
+    STARTEN=1 aendern bash -c "set -e
+      runuser -u $USER_NAME -- env KLARTV_DATA=$DATA $APP cli benutzer
+      runuser -u $USER_NAME -- env KLARTV_DATA=$DATA $APP cli port
+      echo
+      read -r -p 'Jetzt einen Anbieter eintragen? [J/n] ' a
+      case \"\${a:-j}\" in [nN]*) echo 'Später: sudo klartv-server anbieter' ;; *) runuser -u $USER_NAME -- env KLARTV_DATA=$DATA $APP cli anbieter ;; esac"
+    echo
+    adressen
+    ;;
+  benutzer|passwort) root "$@"; aendern cli benutzer ;;
+  port) root "$@"; shift; aendern cli port "$@"; adressen ;;
+  anbieter) root "$@"; aendern cli anbieter ;;
+  anbieter-liste) root "$@"; cli anbieter-liste ;;
+  status)
+    root "$@"
+    if systemctl is-active --quiet "$SERVICE"; then echo "Dienst:      läuft"; else echo "Dienst:      angehalten"; fi
+    cli status
+    adressen
+    ;;
+  protokoll|log) root "$@"; journalctl -u "$SERVICE" -n 50 --no-pager; ls "$DATA"/logs/server-0.log >/dev/null 2>&1 && tail -n 30 "$DATA"/logs/server-0.log ;;
+  neustart|restart) root "$@"; systemctl restart "$SERVICE"; echo "Neu gestartet."; adressen ;;
+  update)
+    root "$@"
+    arch=$(dpkg --print-architecture)
+    ziel=$(mktemp -d /tmp/klartv-update.XXXXXX)
+    chown "$USER_NAME" "$ziel"
+    paket=$(runuser -u "$USER_NAME" -- env KLARTV_DATA="$DATA" "$APP" cli update-laden "Linux-Server-$arch.deb" "$ziel")
+    if [ -n "$paket" ]; then
+      # Die Paketverwaltung braucht einen eigenen Ordner, den der Dienstbenutzer nicht mehr ändern kann
+      sicher=$(mktemp -d /tmp/klartv-paket.XXXXXX)
+      cp "$paket" "$sicher/"
+      chmod 755 "$sicher"; chmod 644 "$sicher"/*.deb
+      apt-get install -y "$sicher/$(basename "$paket")"
+      rm -rf "$sicher"
+    fi
+    rm -rf "$ziel"
+    ;;
+  version|--version) echo "Klar TV Server $(dpkg-query -W -f='${Version}' klartv-server 2>/dev/null || echo '?')" ;;
+  hilfe|help|-h|--help) hilfe ;;
+  *) echo "Unbekannter Befehl: $befehl"; echo; hilfe; exit 1 ;;
+esac

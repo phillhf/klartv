@@ -1,0 +1,16 @@
+#!/bin/sh
+# purge: Daten (Zugang, Anbieter, Programmführer) und Benutzer löschen. remove: Daten bleiben.
+set -e
+if [ -d /run/systemd/system ]; then
+  systemctl daemon-reload >/dev/null 2>&1 || true
+fi
+if [ "$1" = "purge" ]; then
+  rm -rf /var/lib/klartv-server
+  if getent passwd klartv >/dev/null; then
+    userdel klartv >/dev/null 2>&1 || true
+  fi
+  if getent group klartv >/dev/null; then
+    groupdel klartv >/dev/null 2>&1 || true
+  fi
+fi
+exit 0
