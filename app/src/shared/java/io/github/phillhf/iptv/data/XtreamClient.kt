@@ -23,15 +23,45 @@ internal fun yearOf(value: String?): String? = value?.let { Regex("(19|20)\\d\\d
 
 /** Zugriff auf Anbieter mit Xtream-Codes-Schnittstelle (player_api.php). */
 class XtreamClient(server: String, private val username: String, private val password: String) {
-    val base = normalizeServer(server)
+    /** Adresse des Servers. Kann von https auf http wechseln, siehe [api]. */
+    @Volatile
+    var base = normalizeServer(server).let { b -> if (b.lowercase() in plainHttp) "http://" + b.substringAfter("://") else b }
+        private set
     @Volatile private var zone: ZoneId? = null
 
     val epgUrl: String get() = "$base/xmltv.php?username=${queryPart(username)}&password=${queryPart(password)}"
 
     private fun api(params: String = ""): Any {
-        val text = Http.get("$base/player_api.php?username=${queryPart(username)}&password=${queryPart(password)}$params").trim()
+        val text = try {
+            get(base, params)
+        } catch (e: IOException) {
+            // Manche Anbieter geben eine https-Adresse aus, ihr Server spricht aber nur http (hinter Cloudflare: Fehler
+            // 522). Dann einmal dieselbe Adresse mit http versuchen und dabei bleiben.
+            if (!base.startsWith("https://", true) || !unreachable(e)) throw e
+            val plain = "http://" + base.substringAfter("://")
+            val text = runCatching { get(plain, params) }.getOrElse { throw e }
+            AppLog.info("Server per https nicht erreichbar (${e.message}), nutze http")
+            plainHttp += base.lowercase()
+            base = plain
+            text
+        }
         if (text.isEmpty()) return JSONArray()
         return JSONTokener(text).nextValue()
+    }
+
+    private fun get(server: String, params: String) =
+        Http.get("$server/player_api.php?username=${queryPart(username)}&password=${queryPart(password)}$params").trim()
+
+    /** Fehler, bei denen der Server unter https gar nicht erreichbar ist (nicht: falsche Zugangsdaten). */
+    private fun unreachable(e: IOException) = when (e) {
+        is HttpStatusException -> e.code in 520..527
+        is java.net.ConnectException, is java.net.SocketTimeoutException, is javax.net.ssl.SSLException -> true
+        else -> false
+    }
+
+    private companion object {
+        /** https-Adressen, die sich in dieser Sitzung als nur-http erwiesen haben. */
+        val plainHttp: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
     }
 
     fun login(): AccountStatus {

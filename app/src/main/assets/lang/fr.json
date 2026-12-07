@@ -45,6 +45,7 @@
  "Weiterleitung ohne Ziel.": "Redirection sans cible.",
  "Zugang verweigert (Fehler %1). Zugangsdaten prüfen.": "Accès refusé (erreur %1). Vérifiez vos identifiants.",
  "Der Server meldet Fehler %1.": "Le serveur signale l'erreur %1.",
+ "Der Server hinter dieser Adresse ist nicht erreichbar (Fehler %1).": "Le serveur derrière cette adresse est injoignable (erreur %1).",
  "Zu viele Weiterleitungen.": "Trop de redirections.",
  "Server nicht gefunden. Adresse und Internetverbindung prüfen.": "Serveur introuvable. Vérifiez l'adresse et la connexion.",
  "Der Server antwortet nicht (Zeitüberschreitung).": "Le serveur ne répond pas (délai dépassé).",

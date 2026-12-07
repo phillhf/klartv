@@ -45,6 +45,7 @@
  "Weiterleitung ohne Ziel.": "Redirect without target.",
  "Zugang verweigert (Fehler %1). Zugangsdaten prüfen.": "Access denied (error %1). Check your login.",
  "Der Server meldet Fehler %1.": "The server reports error %1.",
+ "Der Server hinter dieser Adresse ist nicht erreichbar (Fehler %1).": "The server behind this address cannot be reached (error %1).",
  "Zu viele Weiterleitungen.": "Too many redirects.",
  "Server nicht gefunden. Adresse und Internetverbindung prüfen.": "Server not found. Check the address and your connection.",
  "Der Server antwortet nicht (Zeitüberschreitung).": "The server does not respond (timeout).",

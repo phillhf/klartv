@@ -61,8 +61,13 @@ object Http {
                     url = URL(url, location)
                     return@repeat
                 }
-                if (code == 401 || code == 403) throw IOException(t("Zugang verweigert (Fehler %1). Zugangsdaten prüfen.", code))
-                if (code !in 200..299) throw IOException(t("Der Server meldet Fehler %1.", code))
+                // 511/512: so melden manche Xtream-Server fehlende oder falsche Zugangsdaten
+                if (code == 401 || code == 403 || code == 511 || code == 512) {
+                    throw HttpStatusException(code, t("Zugang verweigert (Fehler %1). Zugangsdaten prüfen.", code))
+                }
+                // 520–527: Cloudflare erreicht den eigentlichen Server dahinter nicht
+                if (code in 520..527) throw HttpStatusException(code, t("Der Server hinter dieser Adresse ist nicht erreichbar (Fehler %1).", code))
+                if (code !in 200..299) throw HttpStatusException(code, t("Der Server meldet Fehler %1.", code))
                 keep = true
                 return conn
             } finally {
@@ -72,6 +77,9 @@ object Http {
         throw IOException(t("Zu viele Weiterleitungen."))
     }
 }
+
+/** Der Server hat mit einem Fehlercode geantwortet. */
+class HttpStatusException(val code: Int, message: String) : IOException(message)
 
 fun friendlyError(e: Throwable): String = when (e) {
     is UnknownHostException -> t("Server nicht gefunden. Adresse und Internetverbindung prüfen.")

@@ -153,7 +153,9 @@ class VlcPlayer(maxWidth: Int = 1920, maxHeight: Int = 1080) {
         private set
 
     private val vlc = Vlc.lib
-    private val player: Pointer = vlc.libvlc_media_player_new(Vlc.instance(Vlc.options())) ?: throw IllegalStateException("libVLC")
+    /** Der VLC-Player. Hängt er beim Öffnen fest, kommt ein frischer an seine Stelle (siehe [replacePlayer]). */
+    @Volatile
+    private var player: Pointer = vlc.libvlc_media_player_new(Vlc.instance(Vlc.options())) ?: throw IllegalStateException("libVLC")
     private val worker = Executors.newSingleThreadExecutor { Thread(it, "vlc-befehle").apply { isDaemon = true } }
 
     @Volatile
@@ -235,6 +237,12 @@ class VlcPlayer(maxWidth: Int = 1920, maxHeight: Int = 1080) {
                 }
                 Vlc.EVENT_ERROR -> if (!switching) {
                     AppLog.info("VLC meldet Fehler nach ${since()} ms")
+                    // MKV, das gar nicht erst aufgeht: einmal mit dem anderen Leser versuchen, bevor es einen Fehler gibt
+                    val c = current
+                    if (!ready && !retried && c != null && c.first.url.substringBefore('?').endsWith(".mkv", true)) {
+                        Thread { retryOtherReader("MKV ließ sich nicht öffnen") }.apply { isDaemon = true }.start()
+                        return
+                    }
                     playing = false
                     ended = true
                     ui { listener?.onError() }
@@ -247,10 +255,36 @@ class VlcPlayer(maxWidth: Int = 1920, maxHeight: Int = 1080) {
         // VLC hält nur nackte Adressen: Bis zum Freigeben darf nichts davon aufgeräumt werden
         synchronized(alive) { alive += this }
         Native.setCallbackThreadInitializer(callback, CallbackThreadInitializer(true, false, "vlc-ereignis"))
-        vlc.libvlc_video_set_callbacks(player, sink.lock, null, sink.display, null)
-        vlc.libvlc_video_set_format_callbacks(player, sink.setup, sink.cleanup)
-        val manager = vlc.libvlc_media_player_event_manager(player)
+        connect(player)
+    }
+
+    private fun connect(p: Pointer) {
+        vlc.libvlc_video_set_callbacks(p, sink.lock, null, sink.display, null)
+        vlc.libvlc_video_set_format_callbacks(p, sink.setup, sink.cleanup)
+        val manager = vlc.libvlc_media_player_event_manager(p)
         events.forEach { vlc.libvlc_event_attach(manager, it, callback, null) }
+    }
+
+    /**
+     * VLC hängt beim Öffnen und lässt sich dann oft lange nicht stoppen. Statt darauf zu warten: einen frischen Player
+     * nehmen und den alten nebenher wegräumen. Seine Meldungen kommen nicht mehr an.
+     */
+    private fun replacePlayer() {
+        val old = player
+        val fresh = vlc.libvlc_media_player_new(Vlc.instance(Vlc.options())) ?: return
+        val manager = vlc.libvlc_media_player_event_manager(old)
+        events.forEach { vlc.libvlc_event_detach(manager, it, callback, null) }
+        connect(fresh)
+        player = fresh
+        AppLog.info("VLC hängt, neuer Player; der alte wird im Hintergrund beendet")
+        Thread({
+            val t = System.currentTimeMillis()
+            runCatching {
+                vlc.libvlc_media_player_stop(old)
+                vlc.libvlc_media_player_release(old)
+            }
+            AppLog.info("Alter Player beendet nach ${System.currentTimeMillis() - t} ms")
+        }, "vlc-aufraeumen").apply { isDaemon = true }.start()
     }
 
     private fun ui(block: () -> Unit) = SwingUtilities.invokeLater { if (!released) block() }
@@ -279,14 +313,43 @@ class VlcPlayer(maxWidth: Int = 1920, maxHeight: Int = 1080) {
     @Volatile
     private var address = ""
 
-    // Tests erzwingen den FFmpeg-Leser über klartv.mkvFfmpeg
-    fun load(item: PlayItem, positionMs: Long) = start(item, positionMs, ffmpeg = System.getProperty("klartv.mkvFfmpeg") == "true")
+    /** Was gerade läuft, für einen zweiten Versuch mit dem anderen MKV-Leser. */
+    @Volatile
+    private var current: Triple<PlayItem, Long, Boolean>? = null
+
+    @Volatile
+    private var retried = false
 
     /**
-     * [ffmpeg]: MKV mit dem Dateileser von FFmpeg statt dem von VLC öffnen. Der eigene MKV-Leser von VLC bleibt bei
-     * manchen Dateien und Anbietern beim Öffnen hängen; dann ein zweiter Versuch damit.
+     * MKV vom Anbieter öffnet der Leser von FFmpeg: Der eigene MKV-Leser von VLC bleibt bei manchen Dateien nach dem
+     * Erkennen der Spuren stehen. Tests wählen den Leser über klartv.mkvReader (ffmpeg oder vlc).
      */
+    fun load(item: PlayItem, positionMs: Long) {
+        val mkv = item.url.substringBefore('?').substringAfterLast('/').endsWith(".mkv", true)
+        val ffmpeg = when (System.getProperty("klartv.mkvReader")) {
+            "vlc" -> false
+            "ffmpeg" -> true
+            else -> mkv && relayed(item)
+        }
+        retried = false
+        start(item, positionMs, ffmpeg)
+    }
+
+    /** Zweiter Versuch mit dem jeweils anderen MKV-Leser, höchstens einmal je Film. */
+    private fun retryOtherReader(reason: String) {
+        val (item, positionMs, ffmpeg) = current ?: return
+        if (retried || released) return
+        retried = true
+        AppLog.info("$reason, neuer Versuch mit dem ${if (ffmpeg) "MKV-Leser von VLC" else "FFmpeg-Leser"}")
+        start(item, positionMs, !ffmpeg)
+    }
+
     private fun start(item: PlayItem, positionMs: Long, ffmpeg: Boolean) {
+        current = Triple(item, positionMs, ffmpeg)
+        // Hängt der Player noch beim Öffnen des vorigen Films, nicht auf ihn warten
+        if (!ready && loadedAt > 0 && System.currentTimeMillis() - loadedAt > 5_000 && vlc.libvlc_media_player_get_state(player) == 1) {
+            replacePlayer()
+        }
         // Die Verbindung des vorigen Films sofort freigeben: Der Anbieter lässt oft nur eine zu. Was VLC daraufhin
         // für den alten Film meldet (Fehler, Ende), gehört nicht zum neuen.
         switching = true
@@ -298,7 +361,7 @@ class VlcPlayer(maxWidth: Int = 1920, maxHeight: Int = 1080) {
         val ext = item.url.substringBefore('?').substringAfterLast('/').substringAfterLast('.', "").take(8)
         // Mit Titel, damit man den Film im Protokoll wiederfindet
         val name = listOfNotNull(item.title.takeIf { it.isNotBlank() }, item.subtitle?.takeIf { it.isNotBlank() }).joinToString(" – ")
-        AppLog.info("Abspielen ${if (item.live) "live" else "Datei"} ${ext.ifEmpty { "-" }} „$name“: ${item.url}${if (positionMs > 0) " ab ${positionMs / 1000} s" else ""}${if (ffmpeg) " (zweiter Versuch mit FFmpeg-Leser)" else ""}")
+        AppLog.info("Abspielen ${if (item.live) "live" else "Datei"} ${ext.ifEmpty { "-" }} „$name“: ${item.url}${if (positionMs > 0) " ab ${positionMs / 1000} s" else ""}${if (ffmpeg) " mit FFmpeg-Leser" else ""}")
         // Viele Anbieter erlauben nur eine Verbindung: Läuft gerade noch ein anderer Player (Vorschau, Kachel)?
         val others = synchronized(alive) { alive.filter { it !== this && it.playing } }
         if (others.isNotEmpty()) AppLog.info("Gleichzeitig laufen noch ${others.size} andere Player")
@@ -316,10 +379,9 @@ class VlcPlayer(maxWidth: Int = 1920, maxHeight: Int = 1080) {
                 Thread.sleep(5_000)
                 if (loadedAt != started || released) return@Thread
                 AppLog.info("Status nach $second s: ${status()}")
-                // Hängt VLC nach 15 s noch beim Öffnen einer MKV-Datei: noch einmal mit dem Leser von FFmpeg
-                if (second == 15 && mkv && !ffmpeg && !ready && vlc.libvlc_media_player_get_state(player) == 1) {
-                    AppLog.info("MKV hängt beim Öffnen, neuer Versuch mit dem FFmpeg-Leser")
-                    start(item, positionMs, ffmpeg = true)
+                // Hängt VLC nach 15 s noch beim Öffnen einer MKV-Datei: noch einmal mit dem anderen Leser
+                if (second == 15 && mkv && !ready && vlc.libvlc_media_player_get_state(player) == 1) {
+                    retryOtherReader("MKV hängt beim Öffnen")
                     return@Thread
                 }
             }

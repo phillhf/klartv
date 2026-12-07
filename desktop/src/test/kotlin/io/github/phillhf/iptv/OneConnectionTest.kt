@@ -35,14 +35,14 @@ class OneConnectionTest {
     @Test
     fun providerKicksNewConnection() = run(Provider.KICK)
 
-    /** Der zweite Versuch der App: MKV mit dem Leser von FFmpeg statt dem von VLC. */
+    /** Der zweite Versuch der App: MKV mit dem eigenen Leser von VLC statt dem von FFmpeg. */
     @Test
-    fun ffmpegReaderWithKickingProvider() {
-        System.setProperty("klartv.mkvFfmpeg", "true")
+    fun vlcReaderWithKickingProvider() {
+        System.setProperty("klartv.mkvReader", "vlc")
         try {
             run(Provider.KICK)
         } finally {
-            System.clearProperty("klartv.mkvFfmpeg")
+            System.clearProperty("klartv.mkvReader")
         }
     }
 

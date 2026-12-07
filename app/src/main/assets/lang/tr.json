@@ -45,6 +45,7 @@
  "Weiterleitung ohne Ziel.": "Hedefsiz yönlendirme.",
  "Zugang verweigert (Fehler %1). Zugangsdaten prüfen.": "Erişim reddedildi (hata %1). Bilgileri kontrol et.",
  "Der Server meldet Fehler %1.": "Sunucu %1 hatası bildiriyor.",
+ "Der Server hinter dieser Adresse ist nicht erreichbar (Fehler %1).": "Bu adresin arkasındaki sunucuya ulaşılamıyor (hata %1).",
  "Zu viele Weiterleitungen.": "Çok fazla yönlendirme.",
  "Server nicht gefunden. Adresse und Internetverbindung prüfen.": "Sunucu bulunamadı. Adresi ve bağlantıyı kontrol et.",
  "Der Server antwortet nicht (Zeitüberschreitung).": "Sunucu yanıt vermiyor (zaman aşımı).",
