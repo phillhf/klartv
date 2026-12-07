@@ -23,23 +23,70 @@ Für Debian 12+, Ubuntu 22.04+, Raspberry Pi OS (64 Bit) und Linux Mint. Ein Bil
 1. Paket aus dem [Release](https://github.com/phillhf/klartv/releases/latest) holen: `KlarTV-<Version>-Linux-Server-amd64.deb` für PC, Mini-PC und VM, `…-arm64.deb` für Raspberry Pi 4/5 und andere ARM-Rechner.
 2. Installieren: `sudo apt install ./KlarTV-<Version>-Linux-Server-amd64.deb`. FFmpeg kommt automatisch mit, Java steckt im Paket. Der Dienst **klartv-server** läuft danach unter einem eigenen Benutzer ohne Anmeldung und startet mit dem Rechner.
 3. Einrichten: `sudo klartv-server einrichten`. Der Assistent fragt Benutzername und Passwort für die Weboberfläche, den Port (Standard **8095**) und den Anbieter (Xtream oder M3U, wird gleich geprüft). Passwörter werden verdeckt eingegeben und nie als Befehlsargument übergeben.
-4. Im Browser `http://<IP-des-Servers>:8095` öffnen, die Adressen zeigt `klartv-server status`.
+4. Im Browser `http://<IP-des-Servers>:8095` öffnen. Direkt nach der Installation und nach dem Einrichten zeigt das Terminal eine Übersicht mit Adresse, Port und den wichtigsten Befehlen; wieder aufrufen mit `sudo klartv-server info`.
+
+Der Server ist ein Systemdienst: Er läuft weiter, wenn du das Terminal oder PuTTY schließt, und startet von selbst mit dem Rechner.
 
 | Befehl | Wirkung |
 |---|---|
-| `sudo klartv-server einrichten` | Anmeldung, Port und Anbieter in einem Durchgang |
+| `sudo klartv-server info` | Übersicht: läuft er, Port, Adressen, wichtigste Befehle |
+| `sudo klartv-server einrichten` | Anmeldung, Port, Anbieter und automatische Updates in einem Durchgang |
 | `sudo klartv-server benutzer` | Benutzername und Passwort ändern |
 | `sudo klartv-server port 8096` | Port ändern, der Dienst startet neu |
 | `sudo klartv-server anbieter` | weiteren Anbieter eintragen, er wird aktiv |
 | `sudo klartv-server anbieter-liste` | eingetragene Anbieter (ohne Zugangsdaten) |
 | `sudo klartv-server status` | Dienst, Version, Port, Einrichtung, Adressen |
 | `sudo klartv-server protokoll` | letzte Meldungen |
+| `sudo journalctl -u klartv-server -f` | Meldungen live mitlesen, was er gerade tut (Ende mit Strg+C, der Server läuft weiter) |
+| `sudo klartv-server start` / `stopp` | Dienst starten / anhalten |
 | `sudo klartv-server neustart` | Dienst neu starten |
 | `sudo klartv-server update` | neue Version suchen, Signatur prüfen, installieren |
+| `sudo klartv-server auto-update an` / `aus` | jede Nacht zwischen 4 und 5 Uhr selbst nach Updates sehen; ohne an/aus: Zustand zeigen |
 | `sudo apt remove klartv-server` | deinstallieren, Daten bleiben |
 | `sudo apt purge klartv-server` | deinstallieren, Daten und Dienstbenutzer löschen |
 
 Alles Weitere (Programmführer, Abgleich per QR-Code, Kindersicherung) geht wie unter Windows in der Weboberfläche. Daten liegen unter `/var/lib/klartv-server`, nur für den Dienstbenutzer lesbar. Mit aktiver Firewall (ufw) den Port im Heimnetz freigeben, z. B. `sudo ufw allow from 192.168.0.0/16 to any port 8095`.
+
+**Läuft er noch?** `sudo klartv-server status` zeigt Dienst, Version, Port und Einrichtung. Am schnellsten geht es im Browser: Lädt `http://<IP>:8095`, läuft der Server.
+
+**Updates:** Jedes Paket ist signiert, `klartv-server update` installiert nur, wenn die Signatur stimmt. Mit `auto-update an` passiert das jede Nacht von selbst; die Daten bleiben dabei erhalten.
+
+## Proxmox: ein Befehl, alles fertig
+
+Für Proxmox VE (7 oder 8, x86-64) gibt es ein Skript, das alles erledigt: Es legt einen **LXC-Container** mit Ubuntu 24.04 an, installiert den Server, schaltet automatische Updates für System und Klar TV ein und startet die Einrichtung. Eine VM ist nicht nötig, ein Container ist leichter und braucht weniger Arbeitsspeicher.
+
+In der Proxmox-Shell (Webinterface → dein Knoten → **Shell**, oder per SSH/PuTTY als root):
+
+```bash
+bash -c "$(wget -qO- https://raw.githubusercontent.com/phillhf/klartv/main/server/linux/proxmox-lxc.sh)"
+```
+
+Das Skript fragt nacheinander, Enter übernimmt jeweils die Vorgabe:
+
+| Frage | Vorgabe |
+|---|---|
+| Container-Nummer | nächste freie |
+| Rechnername | `klartv` |
+| CPU-Kerne | 2 |
+| Arbeitsspeicher | 2048 MB |
+| Festplatte | 10 GB |
+| Speicher | erster passender, meist `local-lvm` |
+| Netzwerkbrücke | `vmbr0` |
+| IP-Adresse | `dhcp` (oder fest, z. B. `192.168.1.50/24` plus Gateway) |
+
+Danach läuft die Einrichtung wie oben (Anmeldung, Port, Anbieter), am Ende steht die Übersicht mit der Adresse. Der Container startet mit Proxmox. In den Container wechseln: `pct enter <Nummer>`, dort gelten alle `klartv-server`-Befehle (ohne sudo, du bist root).
+
+**Wie groß?**
+
+| | Minimum | Empfohlen |
+|---|---|---|
+| CPU | 1 Kern | 2 Kerne |
+| RAM | 1 GB | 2 GB |
+| Festplatte | 6 GB | 10 GB |
+
+Das Weiterreichen von Sendern kostet kaum Rechenleistung, ebenso das Umwandeln des Tons. Spürbar mehr braucht nur das Umwandeln des Bildes (MPEG-2, bei manchen Browsern H.265). Wenn mehrere gleichzeitig solche Sender schauen, gib dem Container 4 Kerne; das lässt sich in Proxmox jederzeit ändern. Grafikkarte oder besondere CPU-Funktionen sind nicht nötig.
+
+Lieber eine VM? Geht genauso: Ubuntu Server 24.04 oder Debian 12 installieren, gleiche Größe plus etwa 512 MB RAM, dann wie unter „Linux“ oben. Bei DHCP im Router eine feste Adresse für den Container oder die VM reservieren, dann bleibt die Adresse gleich.
 
 ## Von unterwegs: Cloudflare Tunnel
 

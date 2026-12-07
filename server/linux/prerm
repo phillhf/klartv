@@ -5,6 +5,7 @@ if [ -d /run/systemd/system ]; then
     remove|deconfigure)
       systemctl stop klartv-server >/dev/null 2>&1 || true
       systemctl disable klartv-server >/dev/null 2>&1 || true
+      systemctl disable --now klartv-server-update.timer >/dev/null 2>&1 || true
       ;;
     upgrade)
       systemctl stop klartv-server >/dev/null 2>&1 || true

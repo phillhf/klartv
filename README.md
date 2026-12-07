@@ -15,8 +15,9 @@ die Datei ist: `Handy-Tablet`, `Fernseher-TV-Stick`, `Windows-Setup` oder `Windo
 **Play Store:** Texte, Grafiken, Prüf-Playlist und Schritt-für-Schritt-Anleitung für die Play Console liegen in
 [store/PLAY-STORE.md](store/PLAY-STORE.md).
 
-**Klar TV Server:** läuft zu Hause als Windows-Dienst und zeigt alles als Webseite, etwa für den Browser im Auto.
-Einrichtung und Cloudflare-Tunnel: [server/README.md](server/README.md).
+**Klar TV Server:** läuft zu Hause als Dienst unter Windows, Linux (auch Raspberry Pi, komplett im Terminal) oder
+Proxmox (ein Befehl legt einen fertigen Container an) und zeigt alles als Webseite, etwa für den Browser im Auto.
+Einrichtung, Befehle, Größe für Proxmox und Cloudflare-Tunnel: [server/README.md](server/README.md).
 
 ## Funktionen
 

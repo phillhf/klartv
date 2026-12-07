@@ -14,7 +14,9 @@ rm -rf "$work"
 mkdir -p "$work/DEBIAN" "$work/opt" "$work/usr/bin" "$work/lib/systemd/system"
 cp -a "$image" "$work/opt/klartv-server"
 install -m 755 server/linux/klartv-server "$work/usr/bin/klartv-server"
-install -m 644 server/linux/klartv-server.service "$work/lib/systemd/system/klartv-server.service"
+for u in klartv-server.service klartv-server-update.service klartv-server-update.timer; do
+  install -m 644 "server/linux/$u" "$work/lib/systemd/system/$u"
+done
 for s in postinst prerm postrm; do install -m 755 "server/linux/$s" "$work/DEBIAN/$s"; done
 size=$(du -sk "$work" | cut -f1)
 cat > "$work/DEBIAN/control" <<CONTROL

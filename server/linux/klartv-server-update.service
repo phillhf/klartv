@@ -1,0 +1,8 @@
+[Unit]
+Description=Klar TV Server: neue Version suchen und installieren
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/klartv-server update

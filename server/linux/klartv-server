@@ -23,6 +23,7 @@ Klar TV Server – Befehle (Änderungen mit sudo):
   klartv-server stopp          Dienst anhalten
   klartv-server neustart       Dienst neu starten
   klartv-server update         Neue Version suchen, Signatur prüfen und installieren
+  klartv-server auto-update an|aus  Jede Nacht selbst nach Updates sehen (Zustand: ohne an/aus)
   klartv-server version        Version zeigen
 
 Deinstallieren: sudo apt remove klartv-server (Daten bleiben)
@@ -60,6 +61,12 @@ adressen() {
   done
 }
 
+TIMER=klartv-server-update.timer
+
+auto_update_zustand() {
+  if systemctl is-enabled --quiet "$TIMER" 2>/dev/null; then echo "an (jede Nacht)"; else echo "aus"; fi
+}
+
 # Kurzübersicht, auch direkt nach der Installation
 info() {
   local zustand="angehalten"
@@ -70,6 +77,7 @@ info() {
 
 ==================== Klar TV Server ====================
  Dienst: $zustand        Port: $port
+ Automatische Updates: $(auto_update_zustand)
 
 TEXT
   adressen | sed 's/^/ /'
@@ -82,6 +90,7 @@ TEXT
  Zustand:      sudo klartv-server status
  Port ändern:  sudo klartv-server port 8095
  Update:       sudo klartv-server update
+ Live-Meldungen: sudo journalctl -u klartv-server -f   (Ende mit Strg+C)
  Alle Befehle: klartv-server hilfe
  Diese Übersicht wieder: sudo klartv-server info
 ========================================================
@@ -100,6 +109,9 @@ case "$befehl" in
       echo
       read -r -p 'Jetzt einen Anbieter eintragen? [J/n] ' a
       case \"\${a:-j}\" in [nN]*) echo 'Später: sudo klartv-server anbieter' ;; *) runuser -u $USER_NAME -- env KLARTV_DATA=$DATA $APP cli anbieter ;; esac"
+    echo
+    read -r -p "Jede Nacht automatisch nach Updates sehen und installieren? [J/n] " a || a=n
+    case "${a:-j}" in [nN]*) systemctl disable --now "$TIMER" >/dev/null 2>&1 || true ;; *) systemctl enable --now "$TIMER" >/dev/null 2>&1 ;; esac
     info
     ;;
   info|übersicht|uebersicht) root "$@"; info ;;
@@ -132,6 +144,15 @@ case "$befehl" in
       rm -rf "$sicher"
     fi
     rm -rf "$ziel"
+    ;;
+  auto-update)
+    case "${2:-}" in
+      an|ein|on) root "$@"; systemctl enable --now "$TIMER" >/dev/null 2>&1; echo "Automatische Updates: an (jede Nacht zwischen 4 und 5 Uhr)" ;;
+      aus|off) root "$@"; systemctl disable --now "$TIMER" >/dev/null 2>&1 || true; echo "Automatische Updates: aus" ;;
+      "") echo "Automatische Updates: $(auto_update_zustand)"
+          if systemctl is-enabled --quiet "$TIMER" 2>/dev/null; then systemctl list-timers "$TIMER" --no-pager | head -2 || true; fi ;;
+      *) echo "Bitte: klartv-server auto-update an  oder  aus"; exit 1 ;;
+    esac
     ;;
   version|--version) echo "Klar TV Server $(dpkg-query -W -f='${Version}' klartv-server 2>/dev/null || echo '?')" ;;
   hilfe|help|-h|--help) hilfe ;;

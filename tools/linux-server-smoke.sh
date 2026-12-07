@@ -30,6 +30,11 @@ sudo klartv-server stopp
 sudo klartv-server info > /tmp/info.txt; grep -q "Dienst: angehalten" /tmp/info.txt || fail "Info zeigt Stopp nicht"
 sudo klartv-server start
 warte 8095
+sudo klartv-server auto-update an
+systemctl is-enabled --quiet klartv-server-update.timer || fail "Automatische Updates nicht eingeschaltet"
+sudo klartv-server info > /tmp/info.txt; grep -q "Automatische Updates: an" /tmp/info.txt || fail "Info zeigt Auto-Update nicht"
+sudo klartv-server auto-update aus
+! systemctl is-enabled --quiet klartv-server-update.timer || fail "Automatische Updates nicht ausgeschaltet"
 
 echo "== Einrichten im Terminal"
 # Ohne Terminal liest der Server die Antworten zeilenweise; Passwörter gehen nie als Argument
