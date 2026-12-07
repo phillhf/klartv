@@ -11,6 +11,8 @@ Group=klartv
 Environment=KLARTV_DATA=/var/lib/klartv-server
 ExecStart=/opt/klartv-server/bin/KlarTV-Server
 Restart=on-failure
+# Java beendet sich auf SIGTERM mit 143: normales Ende, kein Fehler
+SuccessExitStatus=143
 RestartSec=5
 # Strg+C-Ende abwarten, damit laufende Streams sauber schließen
 TimeoutStopSec=20

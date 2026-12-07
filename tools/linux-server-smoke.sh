@@ -31,9 +31,9 @@ warte 8096
 curl -fs http://127.0.0.1:8096/api/session | grep -q '"setupNeeded":false' || fail "Anmeldung nicht gespeichert"
 
 echo "== Anmelden"
-code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{"user":"chef","password":"falsch-falsch"}' http://127.0.0.1:8096/api/login)
+code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'X-Klar: 1' -H 'Content-Type: application/json' -d '{"user":"chef","password":"falsch-falsch"}' http://127.0.0.1:8096/api/login)
 [ "$code" = 401 ] || fail "Falsches Passwort angenommen ($code)"
-curl -fs -c /tmp/kekse -X POST -H 'Content-Type: application/json' -d '{"user":"chef","password":"Geheim-123"}' http://127.0.0.1:8096/api/login >/dev/null || fail "Anmeldung fehlgeschlagen"
+curl -fs -c /tmp/kekse -X POST -H 'X-Klar: 1' -H 'Content-Type: application/json' -d '{"user":"chef","password":"Geheim-123"}' http://127.0.0.1:8096/api/login >/dev/null || fail "Anmeldung fehlgeschlagen"
 curl -fs -b /tmp/kekse http://127.0.0.1:8096/api/session | grep -q '"loggedIn":true' || fail "Nicht angemeldet"
 
 echo "== Anbieter im Terminal"
