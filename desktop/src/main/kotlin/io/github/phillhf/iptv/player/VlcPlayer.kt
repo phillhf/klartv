@@ -223,7 +223,8 @@ class VlcPlayer(maxWidth: Int = 1920, maxHeight: Int = 1080) {
                 Vlc.EVENT_ES_ADDED -> if (event.getInt(16) == Vlc.TRACK_TEXT && !textChosen) {
                     run { if (!textChosen) vlc.libvlc_video_set_spu(player, -1) }
                 }
-                Vlc.EVENT_END -> {
+                // Meldungen des alten Films beim Wechsel gehören nicht zum neuen
+                Vlc.EVENT_END -> if (!switching) {
                     if (!ready) AppLog.info("Ende ohne Bild nach ${since()} ms")
                     playing = false
                     ended = true
@@ -232,7 +233,7 @@ class VlcPlayer(maxWidth: Int = 1920, maxHeight: Int = 1080) {
                         listener?.onEnded()
                     }
                 }
-                Vlc.EVENT_ERROR -> {
+                Vlc.EVENT_ERROR -> if (!switching) {
                     AppLog.info("VLC meldet Fehler nach ${since()} ms")
                     playing = false
                     ended = true
@@ -270,6 +271,10 @@ class VlcPlayer(maxWidth: Int = 1920, maxHeight: Int = 1080) {
 
     private fun since() = System.currentTimeMillis() - loadedAt
 
+    /** Zwischen Wechselbeginn und Stopp des alten Films: dessen Ende- und Fehlermeldungen übergehen. */
+    @Volatile
+    private var switching = false
+
     /** Adresse, die VLC gerade öffnet (bei Filmen die des Vermittlers). */
     @Volatile
     private var address = ""
@@ -282,6 +287,10 @@ class VlcPlayer(maxWidth: Int = 1920, maxHeight: Int = 1080) {
      * manchen Dateien und Anbietern beim Öffnen hängen; dann ein zweiter Versuch damit.
      */
     private fun start(item: PlayItem, positionMs: Long, ffmpeg: Boolean) {
+        // Die Verbindung des vorigen Films sofort freigeben: Der Anbieter lässt oft nur eine zu. Was VLC daraufhin
+        // für den alten Film meldet (Fehler, Ende), gehört nicht zum neuen.
+        switching = true
+        VodRelay.close(address)
         VlcLog.reset()
         val started = System.currentTimeMillis()
         loadedAt = started
@@ -323,6 +332,7 @@ class VlcPlayer(maxWidth: Int = 1920, maxHeight: Int = 1080) {
         lastStats = PlaybackStats()
         run {
             vlc.libvlc_media_player_stop(player)
+            switching = false
             ready = false
             lastStats = PlaybackStats()
             // Filme und Folgen vom Anbieter über den Vermittler: immer nur eine Verbindung (siehe VodRelay)
@@ -473,6 +483,8 @@ class VlcPlayer(maxWidth: Int = 1920, maxHeight: Int = 1080) {
     fun release() {
         if (released) return
         listener = null
+        // Die Verbindung zum Anbieter sofort freigeben, nicht erst wenn VLC fertig gestoppt hat
+        VodRelay.close(address)
         worker.execute {
             released = true
             vlc.libvlc_media_player_stop(player)

@@ -61,27 +61,28 @@ object VodRelay {
     /** Lokale Adresse, über die VLC [target] abspielt. */
     fun url(target: String): String {
         val id = ByteArray(8).also { random.nextBytes(it) }.joinToString("") { "%02x".format(it) }
-        // Der Anbieter zählt jede offene Verbindung. Ein älterer Vorgang (voriger Film, beendeter Player, doppelter
-        // Start) darf ihm keine mehr belegen, sonst wartet oder scheitert der neue.
-        val host = hostOf(target)
-        val old = synchronized(channels) { channels.values.filter { !it.retired && hostOf(it.target) == host } }
-        old.forEach { ch ->
-            synchronized(ch) {
-                ch.retired = true
-                ch.generation++
-                if (ch.upstream != null) AppLog.info("Vermittler: schließt die Verbindung des vorigen Abspielvorgangs")
-                ch.upstream?.disconnect()
-                ch.upstream = null
-                ch.client?.let { runCatching { it.close() } }
-                ch.client = null
-            }
-        }
         channels[id] = Channel(target)
         val name = URLEncoder.encode(target.substringBefore('?').substringAfterLast('/').ifEmpty { "video" }, "UTF-8").replace("+", "%20")
         return "http://127.0.0.1:${port()}/$token/$id/$name"
     }
 
-    private fun hostOf(target: String) = runCatching { java.net.URI(target).let { "${it.host}:${it.port}" } }.getOrDefault(target)
+    /**
+     * Der Vorgang hinter [address] ist vorbei (nächster Film, Player zu). Der Anbieter zählt jede offene Verbindung:
+     * sofort schließen, sonst wartet oder scheitert der nächste Film. Spätere Anfragen dazu werden abgewiesen.
+     */
+    fun close(address: String) {
+        val ch = channels[address.substringAfter("://").split('/').getOrNull(2)] ?: return
+        synchronized(ch) {
+            if (ch.retired) return
+            ch.retired = true
+            ch.generation++
+            if (ch.upstream != null) AppLog.info("Vermittler: schließt die Verbindung des vorigen Abspielvorgangs")
+            ch.upstream?.disconnect()
+            ch.upstream = null
+            ch.client?.let { runCatching { it.close() } }
+            ch.client = null
+        }
+    }
 
     @Synchronized
     private fun port(): Int {
