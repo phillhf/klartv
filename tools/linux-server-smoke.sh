@@ -12,7 +12,10 @@ warte() { # Port: bis die Weboberfläche antwortet
 
 echo "== Installieren"
 sudo apt-get update -qq
-sudo apt-get install -y "./$deb"
+sudo apt-get install -y "./$deb" | tee /tmp/install.txt
+grep -q "sudo klartv-server einrichten" /tmp/install.txt || fail "Übersicht nach der Installation fehlt"
+grep -q "Port: 8095" /tmp/install.txt || fail "Port fehlt in der Übersicht"
+grep -q "klartv-server stopp" /tmp/install.txt || fail "Stopp-Befehl fehlt in der Übersicht"
 systemctl is-enabled klartv-server | grep -q enabled || fail "Dienst startet nicht mit dem Rechner"
 systemctl is-active --quiet klartv-server || fail "Dienst läuft nicht"
 warte 8095
@@ -21,6 +24,12 @@ warte 8095
 curl -fs http://127.0.0.1:8095/api/session | tee /dev/stderr | grep -q '"setupNeeded":true' || fail "Neuer Server sollte Einrichtung verlangen"
 klartv-server hilfe | grep -q einrichten
 klartv-server version | grep -q "Klar TV Server"
+sudo klartv-server info | grep -q "http://localhost:8095" || fail "Info zeigt keine Adresse"
+sudo klartv-server stopp
+! systemctl is-active --quiet klartv-server || fail "Stopp hält den Dienst nicht an"
+sudo klartv-server info | grep -q "Dienst: angehalten" || fail "Info zeigt Stopp nicht"
+sudo klartv-server start
+warte 8095
 
 echo "== Einrichten im Terminal"
 # Ohne Terminal liest der Server die Antworten zeilenweise; Passwörter gehen nie als Argument

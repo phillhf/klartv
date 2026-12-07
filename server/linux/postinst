@@ -13,12 +13,14 @@ if [ "$1" = "configure" ]; then
     systemctl enable klartv-server >/dev/null 2>&1 || true
     systemctl restart klartv-server
   fi
+  # Übersicht mit Adresse, Port und Befehlen; bei Neuinstallation zuerst der Hinweis zum Einrichten
   if [ -z "$2" ]; then
     echo ""
-    echo "Klar TV Server ist installiert und läuft."
-    echo "Jetzt einrichten:  sudo klartv-server einrichten"
-    echo "Alle Befehle:      klartv-server hilfe"
+    echo "Klar TV Server ist installiert. Als Nächstes einrichten: sudo klartv-server einrichten"
+  else
     echo ""
+    echo "Klar TV Server wurde aktualisiert."
   fi
+  /usr/bin/klartv-server info || true
 fi
 exit 0
