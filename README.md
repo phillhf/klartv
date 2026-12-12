@@ -1,7 +1,7 @@
 # Klar TV
 
-Ein IPTV-Player ohne Werbung und ohne Tracking: für Handy, Tablet, Android TV / Google TV, Windows und
-(nur im Stand) Autos mit Android Automotive.
+Ein IPTV-Player ohne Werbung und ohne Tracking: für Handy, Tablet, Android TV / Google TV, Meta Quest,
+Windows und (nur im Stand) Autos mit Android Automotive.
 
 Klar TV **enthält keine Sender und keine Inhalte**. Die App spielt nur ab, was dein eigener IPTV-Anbieter
 bereitstellt. Zugangsdaten, Favoriten und Verlauf bleiben auf dem Gerät.
@@ -11,6 +11,10 @@ bereitstellt. Zugangsdaten, Favoriten und Verlauf bleiben auf dem Gerät.
 Auf der Seite [Releases](https://github.com/phillhf/klartv/releases/latest) steht im Dateinamen, für welches Gerät
 die Datei ist: `Handy-Tablet`, `Fernseher-TV-Stick`, `Windows-Setup` oder `Windows-Server-Setup`. Meldet dein Gerät „App nicht installiert“ oder
 „nicht kompatibel“, nimm die jeweils andere Android-Datei. `NUR-PLAY-STORE` lässt sich nicht installieren.
+
+**Meta Quest (getestet auf Quest 3S):** `Handy-Tablet` nehmen. Die Quest installiert APKs nur im Entwicklermodus
+(in der Meta-Horizon-App einschalten), dann per USB mit [SideQuest](https://sidequestvr.com) oder `adb install`. Klar TV
+steht danach in der App-Bibliothek unter „Unbekannte Quellen“ und läuft als normales Fenster.
 
 **Play Store:** Texte, Grafiken, Prüf-Playlist und Schritt-für-Schritt-Anleitung für die Play Console liegen in
 [store/PLAY-STORE.md](store/PLAY-STORE.md).
