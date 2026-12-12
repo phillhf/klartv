@@ -187,4 +187,38 @@ class FocusTest {
         until(Key.DirectionDown, "PIN festlegen", 60)
         until(Key.DirectionDown, "OpenSubtitles", 8)
     }
+
+    /** Film mit Fernbedienung: von der Spulleiste muss es mit hoch und runter weitergehen (Fire TV). */
+    @Test
+    fun playerSeekBar() {
+        val app = RuntimeEnvironment.getApplication()
+        AppSettings.language = "de"
+        I18n.init(app)
+        val ui = PlayerUi().apply {
+            items = listOf(PlayItem("VOD:m1", "Sternenstaub", "", live = false))
+            duration = 5_400_000L
+            position = 600_000L
+            playing = true
+            buffering = false
+            seeking = true
+            controls = true
+        }
+        val actions = java.lang.reflect.Proxy.newProxyInstance(javaClass.classLoader, arrayOf(PlayerActions::class.java)) { _, _, _ -> null } as PlayerActions
+        compose.setContent {
+            CompositionLocalProvider(LocalInspectionMode provides true) {
+                val inputMode = LocalInputModeManager.current
+                SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+                KlarTheme { io.github.phillhf.iptv.ui.PlayerScreen(ui, actions) }
+            }
+        }
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(1_000)
+        val bar = focused()
+        path += "Start -> $bar"
+        until(Key.DirectionDown, "Pause", 1)
+        press(Key.DirectionUp)
+        assertEquals(path.toString(), bar, focused())
+        press(Key.DirectionUp)
+        assertTrue(path.toString(), focused().isNotEmpty() && focused() != bar)
+    }
 }

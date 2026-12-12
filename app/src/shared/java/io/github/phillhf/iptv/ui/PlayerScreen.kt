@@ -71,6 +71,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -81,6 +82,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontFamily
@@ -163,7 +165,7 @@ private fun Controls(ui: PlayerUi, actions: PlayerActions) {
         }
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 24.dp, vertical = 18.dp)) {
             if (ui.duration > 0) {
-                SeekBar(ui, actions, seek)
+                SeekBar(ui, actions, seek, below = play)
             } else if (now != null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(clockTime(now.start), style = MaterialTheme.typography.labelLarge)
@@ -239,7 +241,8 @@ private fun WindowControls(ui: PlayerUi, actions: PlayerActions) {
 }
 
 @Composable
-private fun SeekBar(ui: PlayerUi, actions: PlayerActions, focus: FocusRequester) {
+private fun SeekBar(ui: PlayerUi, actions: PlayerActions, focus: FocusRequester, below: FocusRequester) {
+    val focusManager = LocalFocusManager.current
     var dragging by remember { mutableStateOf(false) }
     var value by remember { mutableFloatStateOf(0f) }
     var focused by remember { mutableStateOf(false) }
@@ -266,13 +269,16 @@ private fun SeekBar(ui: PlayerUi, actions: PlayerActions, focus: FocusRequester)
                 .padding(horizontal = 12.dp)
                 .focusRequester(focus)
                 .onFocusChanged { focused = it.hasFocus }
-                // Mit der Fernbedienung in festen Schritten springen statt in Prozent
+                // Mit der Fernbedienung in festen Schritten springen statt in Prozent. Hoch und runter
+                // verlassen die Leiste (der Slider würde sie sonst selbst schlucken und den Fokus festhalten).
                 .onPreviewKeyEvent {
                     val down = it.type == KeyEventType.KeyDown
                     when (it.key) {
                         Key.DirectionLeft -> if (down) actions.seekBy(-10_000L)
                         Key.DirectionRight -> if (down) actions.seekBy(10_000L)
                         Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> if (down) actions.togglePlay()
+                        Key.DirectionDown -> if (down) runCatching { below.requestFocus() }
+                        Key.DirectionUp -> if (down) focusManager.moveFocus(FocusDirection.Up)
                         else -> return@onPreviewKeyEvent false
                     }
                     true
