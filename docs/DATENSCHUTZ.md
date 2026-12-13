@@ -18,7 +18,9 @@ Deinstallieren erhalten, wenn du nichts anderes wählst.
 - zu deinem **IPTV-Anbieter** und den Adressen, die er nennt (Streams, Bilder, Programmführer). Viele Anbieter
   verwenden unverschlüsseltes http; dann sind auch die Zugangsdaten auf dem Weg dorthin nicht verschlüsselt.
 - zu **TMDB** und **OpenSubtitles** nur, wenn du dort einen eigenen Schlüssel einträgst. Übertragen wird der Titel
-  des Films oder der Serie; bei OpenSubtitles nur, wenn du die Suche antippst.
+  des Films oder der Serie; bei OpenSubtitles nur, wenn du die Suche antippst. Mit TMDB-Schlüssel schickt die App
+  für bessere Vorschläge außerdem die Titel, die du zuletzt geschaut oder gemerkt hast, und den Namen eines
+  Schauspielers, der darin oft vorkommt.
 - zu **YouTube** nur, wenn du auf „Trailer“ tippst.
 - **Chromecast:** Beim Öffnen von „Übertragen“ sucht das Google Cast SDK nach Geräten im WLAN. Das SDK stammt von
   Google und kann dabei eigene technische Daten an Google senden. Das ausgewählte Gerät erhält die Adresse des

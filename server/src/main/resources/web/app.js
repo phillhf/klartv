@@ -458,6 +458,22 @@ async function startPage(id) {
       $main.append(shelf);
     }
   };
+  // Vorschläge aus dem eigenen Verlauf, auf dem Server berechnet
+  const tips = await api('suggest').catch(() => null);
+  if (id !== routeId) return;
+  if (tips && (tips.forYou.length || (tips.similar || []).length)) {
+    for (const k of ['MOVIE', 'SERIES']) if (!cats[k]) cats[k] = await catalog(k).catch(() => null);
+    if (id !== routeId) return;
+    const posters = (title, keys) => {
+      const list = keys.map((k) => cats[k.split(':')[0]]?.byKey.get(k)).filter(Boolean);
+      if (!list.length) return;
+      const shelf = h('div', { class: 'shelf' });
+      list.forEach((s) => shelf.append(posterCard(s)));
+      $main.append(h('h2', null, title), shelf);
+    };
+    posters(tips.history ? 'Für dich' : 'Gut bewertet', tips.forYou);
+    if (tips.seed) posters(`Weil du „${tips.seed}“ geschaut hast`, tips.similar);
+  }
   section('Lieblingssender', favs, 'LIVE');
   section('Lieblingsfilme', favs, 'MOVIE');
   section('Lieblingsserien', favs, 'SERIES');

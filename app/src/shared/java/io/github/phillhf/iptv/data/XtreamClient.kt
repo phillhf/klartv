@@ -123,6 +123,8 @@ class XtreamClient(server: String, private val username: String, private val pas
                         url = streamUrl("movie", id, o.optStringOrNull("container_extension") ?: "mp4"),
                         rating = o.optStringOrNull("rating")?.takeIf { it != "0" },
                         year = yearOf(o.optStringOrNull("year") ?: o.optStringOrNull("releasedate")),
+                        // Manche Anbieter liefern das Genre schon in der Liste, das hilft den Vorschlägen
+                        genre = o.optStringOrNull("genre"),
                         added = o.optStringOrNull("added")?.toLongOrNull() ?: 0,
                     )
                 }

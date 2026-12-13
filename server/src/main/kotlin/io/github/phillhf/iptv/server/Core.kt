@@ -11,6 +11,8 @@ import io.github.phillhf.iptv.data.EpgEntry
 import io.github.phillhf.iptv.data.EpgImport
 import io.github.phillhf.iptv.data.Kind
 import io.github.phillhf.iptv.data.Library
+import io.github.phillhf.iptv.data.Recommend
+import io.github.phillhf.iptv.data.TasteMeta
 import io.github.phillhf.iptv.data.Profile
 import io.github.phillhf.iptv.data.ProfileStore
 import io.github.phillhf.iptv.data.M3uBackend
@@ -167,6 +169,17 @@ class Core(val context: AppContext) {
         } else {
             saved.filter { it.startsWith("${kind.name}:") }.mapTo(HashSet()) { it.substringAfter(':') }
         }
+    }
+
+    /** Vorschläge für die Startseite aus dem Verlauf des Profils, wie in der App (ohne TMDB). */
+    fun suggestions(profile: String, unlocked: Boolean): Recommend.Result {
+        val lib = library(profile) ?: return Recommend.Result.EMPTY
+        val catalogs = listOf(Kind.MOVIE, Kind.SERIES).mapNotNull { k -> runCatching { k to catalog(k, unlocked) }.getOrNull() }.toMap()
+        if (catalogs.isEmpty()) return Recommend.Result.EMPTY
+        val signals = Recommend.signals(lib.favorites(), lib.recent(), lib.watched(), lib.continueList(), lib.seriesEpisodes())
+        val meta = lib.tasteMeta()
+        val taste: (Stream) -> TasteMeta? = { s -> meta[s.key] ?: s.genre?.let { TasteMeta(genre = it) } }
+        return Recommend.compute(catalogs, signals, taste, seed = Recommend.seeds(catalogs, signals).firstOrNull())
     }
 
     fun stream(key: String): Stream? {

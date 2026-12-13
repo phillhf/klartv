@@ -244,7 +244,6 @@
  "PIN vergessen? Dann hilft nur, die App-Daten in den Android-Einstellungen zu löschen.": "¿Olvidaste el PIN? Solo queda borrar los datos de la aplicación en los ajustes de Android.",
  "Zusatzdienste": "Servicios adicionales",
  "Freiwillig und nur mit deinem eigenen kostenlosen Schlüssel. Dann sendet die App den Titel eines Films oder einer Serie an den Dienst.": "Opcional y solo con tu propia clave gratuita. La aplicación envía entonces el título al servicio.",
- "TMDB-Schlüssel (Bilder der Schauspieler, Trailer)": "Clave TMDB (fotos de actores, tráilers)",
  "OpenSubtitles-Schlüssel (Untertitelsuche)": "Clave OpenSubtitles (búsqueda de subtítulos)",
  "Über die App": "Acerca de",
  "Klar TV enthält keine Sender und keine Inhalte. Die App spielt nur ab, was dein eigener Anbieter bereitstellt. Zugangsdaten, Favoriten und Verlauf bleiben auf diesem Gerät. Keine Werbung, kein Tracking.": "Klar TV no contiene canales ni contenidos. Solo reproduce lo que ofrece tu proveedor. Los datos de acceso, favoritos e historial quedan en este dispositivo. Sin anuncios ni rastreo.",
@@ -498,5 +497,16 @@
  "Leeren": "Vaciar",
  "Lade Protokoll …": "Cargando registro …",
  "%1 Einträge, neueste oben. Zugangsdaten sind unkenntlich gemacht.": "%1 entradas, las más recientes arriba. Los datos de acceso están ocultos.",
- "Noch keine Einträge.": "Todavía no hay entradas."
+ "Noch keine Einträge.": "Todavía no hay entradas.",
+ "TMDB-Schlüssel (Schauspieler, Trailer, bessere Vorschläge)": "Clave de TMDB (reparto, tráileres, mejores sugerencias)",
+ "Für dich": "Para ti",
+ "Gut bewertet": "Mejor valorados",
+ "Weil du „%1“ geschaut hast": "Porque viste «%1»",
+ "Mehr mit %1": "Más con %1",
+ "Vorschläge für dich": "Sugerencias para ti",
+ "Klar TV schlägt dir Filme und Serien vor, die zu dem passen, was du schaust. Das berechnet die App nur auf diesem Gerät.": "Klar TV te sugiere películas y series que encajan con lo que ves. La app lo calcula solo en este dispositivo.",
+ "Bessere Vorschläge gibt es mit einem kostenlosen TMDB-Schlüssel: Dann kennt die App Genres, Schauspieler und ähnliche Titel. Dafür schickt sie die Titel, die du schaust, an TMDB.": "Con una clave gratuita de TMDB las sugerencias son mejores: la app conoce entonces géneros, actores y títulos parecidos. Para ello envía a TMDB los títulos que ves.",
+ "Den Schlüssel bekommst du nach einer kostenlosen Anmeldung auf themoviedb.org unter Einstellungen → API. Eintragen kannst du ihn jederzeit in den Einstellungen unter „Zusatzdienste“.": "Obtienes la clave tras registrarte gratis en themoviedb.org, en Ajustes → API. Puedes introducirla cuando quieras en los ajustes, en «Servicios adicionales».",
+ "Zu den Einstellungen": "Ir a los ajustes",
+ "Ohne Schlüssel weiter": "Seguir sin clave"
 }

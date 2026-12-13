@@ -157,6 +157,10 @@ fun buildShelves(vm: AppViewModel, featured: List<Stream>): List<ShelfData> {
     fun posters(title: String, list: List<Stream>) {
         if (list.isNotEmpty()) shelves += ShelfData(title, ShelfStyle.POSTER, list.map { Tile.Item(it) })
     }
+    val tips = vm.suggestions
+    posters(if (tips.basedOnHistory) t("Für dich") else t("Gut bewertet"), tips.mixed())
+    tips.seed?.let { posters(t("Weil du „%1“ geschaut hast", it.name), tips.similar) }
+    tips.person?.let { posters(t("Mehr mit %1", it), tips.withPerson) }
     posters(t("Neue Filme"), vm.newest(Kind.MOVIE).ifEmpty { movies?.streams.orEmpty().take(30) })
     posters(t("Neue Serien"), vm.newest(Kind.SERIES).ifEmpty { series?.streams.orEmpty().take(30) })
     posters(
@@ -341,7 +345,7 @@ fun StartScreen(vm: AppViewModel, wide: Boolean) {
 
     val featured = remember(movies, series) { vm.featured() }
     LaunchedEffect(featured) { vm.prefetch(featured) }
-    val shelves = remember(movies, series, live, vm.favorites, vm.continueList, vm.recent, featured, AppSettings.language, AppSettings.hasPin, vm.unlocked) { buildShelves(vm, featured) }
+    val shelves = remember(movies, series, live, vm.favorites, vm.continueList, vm.recent, featured, AppSettings.language, AppSettings.hasPin, vm.unlocked, vm.suggestions) { buildShelves(vm, featured) }
 
     // Alle Kategorien gesperrt: Reihen, die es nicht mehr gibt, dürfen nicht stehen bleiben
     if (wide) StartWide(vm, featured, shelves) else StartPhone(vm, featured, shelves)

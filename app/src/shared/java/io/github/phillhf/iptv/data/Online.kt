@@ -92,7 +92,14 @@ object OpenSubtitles {
 
 /** Bilder der Schauspieler und fehlende Beschreibungen von TMDB, mit eigenem Schlüssel des Nutzers. */
 object Tmdb {
-    data class Details(val people: List<Person>, val backdrop: String?, val plot: String?, val trailer: String?)
+    data class Details(
+        val people: List<Person>,
+        val backdrop: String?,
+        val plot: String?,
+        val trailer: String?,
+        val genres: List<String> = emptyList(),
+        val director: String? = null,
+    )
 
     private const val BASE = "https://api.themoviedb.org/3"
     private const val IMAGES = "https://image.tmdb.org/t/p"
@@ -134,6 +141,40 @@ object Tmdb {
         return path?.let { "$IMAGES/w342$it" }
     }
 
+    /** Von TMDB empfohlene Titel zu einem Film oder einer Serie, für „Weil du … geschaut hast“. */
+    fun similarTitles(title: String, year: String?, tmdbId: String?, series: Boolean, language: String): Set<String> {
+        if (AppSettings.tmdbKey.isBlank()) return emptySet()
+        val type = if (series) "tv" else "movie"
+        val id = tmdbId?.toLongOrNull()?.takeIf { it > 0 } ?: find(type, searchTitle(title), year) ?: return emptySet()
+        val out = LinkedHashSet<String>()
+        for (list in listOf("recommendations", "similar")) {
+            titlesOf(get("/$type/$id/$list", mapOf("language" to language)).optJSONArray("results"), out)
+            if (out.size >= 20) break
+        }
+        return out
+    }
+
+    /** Alle Filme und Serien, in denen eine Person mitspielt oder Regie führt. */
+    fun personTitles(name: String, language: String): Set<String> {
+        if (AppSettings.tmdbKey.isBlank()) return emptySet()
+        val id = get("/search/person", mapOf("query" to name)).optJSONArray("results")?.optJSONObject(0)?.optLong("id")?.takeIf { it > 0 }
+            ?: return emptySet()
+        val credits = get("/person/$id/combined_credits", mapOf("language" to language))
+        val out = LinkedHashSet<String>()
+        titlesOf(credits.optJSONArray("cast"), out)
+        titlesOf(credits.optJSONArray("crew"), out) { it.optString("job") == "Director" }
+        return out
+    }
+
+    private fun titlesOf(arr: org.json.JSONArray?, out: MutableSet<String>, keep: (JSONObject) -> Boolean = { true }) {
+        for (i in 0 until (arr?.length() ?: 0)) {
+            val o = arr?.optJSONObject(i) ?: continue
+            if (!keep(o)) continue
+            listOf("title", "name", "original_title", "original_name").mapNotNull { o.optStringOrNull(it) }
+                .map { Recommend.normTitle(it) }.filter { it.length > 1 }.forEach { out += it }
+        }
+    }
+
     private fun find(type: String, title: String, year: String?): Long? {
         val params = HashMap<String, String>()
         params["query"] = title
@@ -155,6 +196,10 @@ object Tmdb {
             backdrop = o.optStringOrNull("backdrop_path")?.let { "$IMAGES/w1280$it" },
             plot = o.optStringOrNull("overview"),
             trailer = trailer,
+            genres = o.optJSONArray("genres")?.let { g -> (0 until g.length()).mapNotNull { g.optJSONObject(it)?.optStringOrNull("name") } }.orEmpty(),
+            director = o.optJSONObject("credits")?.optJSONArray("crew")?.let { c ->
+                (0 until c.length()).mapNotNull { c.optJSONObject(it) }.firstOrNull { it.optString("job") == "Director" }?.optStringOrNull("name")
+            },
         )
     }
 }

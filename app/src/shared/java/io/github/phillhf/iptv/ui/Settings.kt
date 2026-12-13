@@ -307,7 +307,7 @@ fun SettingsScreen(vm: AppViewModel) {
 
         Section(t("Zusatzdienste")) {
             Dim(t("Freiwillig und nur mit deinem eigenen kostenlosen Schlüssel. Dann sendet die App den Titel eines Films oder einer Serie an den Dienst."))
-            TextSetting(t("TMDB-Schlüssel (Bilder der Schauspieler, Trailer)"), AppSettings.tmdbKey, secret = true) { AppSettings.tmdbKey = it.trim() }
+            TextSetting(t("TMDB-Schlüssel (Schauspieler, Trailer, bessere Vorschläge)"), AppSettings.tmdbKey, secret = true) { AppSettings.tmdbKey = it.trim() }
             KeyStatus(AppSettings.tmdbKey) { Tmdb.check() }
             TextSetting(t("OpenSubtitles-Schlüssel (Untertitelsuche)"), AppSettings.openSubtitlesKey, secret = true) { AppSettings.openSubtitlesKey = it.trim() }
             KeyStatus(AppSettings.openSubtitlesKey) { OpenSubtitles.check() }

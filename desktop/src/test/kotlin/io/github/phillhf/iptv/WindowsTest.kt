@@ -42,6 +42,7 @@ class WindowsTest {
         context = AppContext(File(temp.root, "daten"))
         AppSettings.init(context)
         AppSettings.language = "de"
+        AppSettings.suggestHintDone = true
         I18n.init(context)
     }
 

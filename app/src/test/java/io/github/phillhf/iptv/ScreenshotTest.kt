@@ -66,6 +66,7 @@ class ScreenshotTest {
     private fun demoViewModel(): AppViewModel {
         val app = RuntimeEnvironment.getApplication()
         AppSettings.theme = "NIGHT"
+        AppSettings.suggestHintDone = true
         AppSettings.language = "de"
         I18n.init(app)
         // Favoriten und „Weiterschauen“ wie nach ein paar Tagen Nutzung

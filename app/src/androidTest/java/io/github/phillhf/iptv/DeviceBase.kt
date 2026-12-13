@@ -48,6 +48,7 @@ abstract class DeviceBase {
             AppSettings.subtitlesOn = false
             AppSettings.language = "de"
             AppSettings.clearPin()
+            AppSettings.suggestHintDone = true
             I18n.init(app)
             Transfers.list.toList().forEach { Transfers.remove(it) }
         }

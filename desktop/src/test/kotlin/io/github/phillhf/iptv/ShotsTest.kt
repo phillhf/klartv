@@ -83,6 +83,7 @@ class ShotsTest {
         AppSettings.init(context)
         AppSettings.language = "de"
         AppSettings.theme = "NIGHT"
+        AppSettings.suggestHintDone = true
         I18n.init(context)
         Library(context, "demo").apply {
             listOf("LIVE:c0", "LIVE:c6", "LIVE:c10", "MOVIE:m2", "SERIES:s1").forEach { toggleFavorite(it) }
@@ -132,6 +133,13 @@ class ShotsTest {
             onUi { vm.tab = tab }
             shoot(scene, "win_${tab.name.lowercase()}")
         }
+        // Vorschläge aus dem Verlauf als eigene Kategorie, dazu der einmalige Hinweis auf TMDB
+        onUi { vm.tab = Tab.MOVIES; vm.chooseCategory(Kind.MOVIE, io.github.phillhf.iptv.data.Recommend.FOR_YOU) }
+        shoot(scene, "win_filme_fuer_dich")
+        assertTrue("Keine Vorschläge berechnet", vm.forYou(Kind.MOVIE).isNotEmpty())
+        onUi { AppSettings.suggestHintDone = false; vm.tab = Tab.START }
+        shoot(scene, "win_hinweis_vorschlaege")
+        onUi { AppSettings.suggestHintDone = true }
         onUi { vm.open(Screen.Movie(vm.readyCatalog(Kind.MOVIE)!!.streams.first())) }
         shoot(scene, "win_film")
         onUi { vm.back(); vm.open(Screen.MultiView) }

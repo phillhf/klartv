@@ -17,7 +17,8 @@ you choose otherwise.
 - to your **IPTV provider** and the addresses it supplies (streams, images, TV guide). Many providers use
   unencrypted http; in that case your credentials are not encrypted on the way there either.
 - to **TMDB** and **OpenSubtitles** only if you enter your own key. The title of the movie or series is sent;
-  for OpenSubtitles only when you tap search.
+  for OpenSubtitles only when you tap search. With a TMDB key the app also sends, for better suggestions, the titles
+  you recently watched or saved and the name of an actor who often appears in them.
 - to **YouTube** only when you tap “Trailer”.
 - **Chromecast:** when you open “Cast”, the Google Cast SDK looks for devices on your Wi-Fi. The SDK is made by
   Google and may send technical data of its own to Google. The selected device receives the stream address, which

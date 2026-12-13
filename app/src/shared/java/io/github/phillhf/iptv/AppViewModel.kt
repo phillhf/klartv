@@ -31,10 +31,12 @@ import io.github.phillhf.iptv.data.Profile
 import io.github.phillhf.iptv.data.ProfileStore
 import io.github.phillhf.iptv.data.RecordRule
 import io.github.phillhf.iptv.data.RecordRules
+import io.github.phillhf.iptv.data.Recommend
 import io.github.phillhf.iptv.data.Reminders
 import io.github.phillhf.iptv.data.SeriesInfo
 import io.github.phillhf.iptv.data.SourceType
 import io.github.phillhf.iptv.data.Stream
+import io.github.phillhf.iptv.data.TasteMeta
 import io.github.phillhf.iptv.data.Tmdb
 import io.github.phillhf.iptv.data.VodInfo
 import io.github.phillhf.iptv.data.XtreamBackend
@@ -165,6 +167,16 @@ class AppViewModel(private val app: AppApplication) : BaseViewModel(app) {
     /** Schauspielerbilder und Ergänzungen von TMDB, nur mit eigenem Schlüssel des Nutzers. */
     val tmdb = mutableStateMapOf<String, Tmdb.Details>()
 
+    /** Vorschläge aus dem Verlauf dieses Profils, auf dem Gerät berechnet. */
+    var suggestions by mutableStateOf(Recommend.Result.EMPTY)
+        private set
+    private var tasteMeta: Map<String, TasteMeta> = emptyMap()
+    private val seriesMeta = java.util.concurrent.ConcurrentHashMap<String, TasteMeta>()
+    private val tmdbSimilar = java.util.concurrent.ConcurrentHashMap<String, Set<String>>()
+    private val tmdbPerson = java.util.concurrent.ConcurrentHashMap<String, Set<String>>()
+    private val tmdbAsked = HashSet<String>()
+    private var suggestJob: Job? = null
+
     // Kindersicherung: gesperrte Kategorien und ob für diese Sitzung entsperrt wurde
     private var locked by mutableStateOf<Set<String>?>(null)
     var unlocked by mutableStateOf(false)
@@ -293,6 +305,11 @@ class AppViewModel(private val app: AppApplication) : BaseViewModel(app) {
         epgRequested.clear()
         fullEpgCache.clear()
         tmdb.clear()
+        seriesMeta.clear()
+        tmdbSimilar.clear()
+        tmdbPerson.clear()
+        tmdbAsked.clear()
+        suggestions = Recommend.Result.EMPTY
         visible.clear()
         epgJob?.cancel()
         epgState = EpgState.Idle
@@ -328,6 +345,7 @@ class AppViewModel(private val app: AppApplication) : BaseViewModel(app) {
             continueList = it.continueList()
             watched = it.watched()
             seriesEpisodes = it.seriesEpisodes()
+            tasteMeta = it.tasteMeta()
             locked = it.lockedCategories()
             custom = it.custom()
             covers.clear()
@@ -833,6 +851,7 @@ class AppViewModel(private val app: AppApplication) : BaseViewModel(app) {
             val info = withContext(Dispatchers.IO) { b.seriesInfo(s.id) }
             // Folgen merken, damit das Plakat zeigen kann, wie viel schon gesehen ist
             library?.let { lib -> seriesEpisodes = lib.saveSeriesEpisodes(s.key, info.seasons.toSortedMap().values.flatten().map { it.key }) }
+            seriesMeta[s.key] = TasteMeta(info.genre, info.cast, info.director)
             Load.Ready(info)
         } catch (e: CancellationException) {
             throw e
@@ -943,6 +962,7 @@ class AppViewModel(private val app: AppApplication) : BaseViewModel(app) {
 
     fun toggleFavorite(s: Stream) {
         library?.let { favorites = it.toggleFavorite(s.key) }
+        if (isFavorite(s.key)) rememberTaste(s.key)
         publishHome()
     }
 
@@ -1050,6 +1070,92 @@ class AppViewModel(private val app: AppApplication) : BaseViewModel(app) {
         }
     }
 
+    // ---------- Vorschläge ----------
+
+    /** Genre, Besetzung und Regie, soweit bekannt: gemerkt, vom Anbieter geladen oder von TMDB. */
+    fun tasteOf(s: Stream): TasteMeta? {
+        tasteMeta[s.key]?.let { return it }
+        val provider = vodInfos[s.key]?.let { TasteMeta(it.genre, it.cast, it.director) } ?: seriesMeta[s.key]
+        val online = tmdb[s.key]
+        if (online == null) return provider ?: s.genre?.let { TasteMeta(genre = it) }
+        return TasteMeta(
+            genre = provider?.genre?.takeIf { it.isNotBlank() } ?: online.genres.joinToString(", ").ifBlank { s.genre },
+            cast = provider?.cast?.takeIf { it.isNotBlank() } ?: online.people.take(6).joinToString(", ") { it.name }.ifBlank { null },
+            director = provider?.director?.takeIf { it.isNotBlank() } ?: online.director,
+        )
+    }
+
+    /** Merkt sich, was zu einem geschauten oder gemerkten Titel bekannt ist. */
+    private fun rememberTaste(key: String) {
+        val lib = library ?: return
+        val s = readyCatalog(Kind.MOVIE)?.byKey?.get(key) ?: readyCatalog(Kind.SERIES)?.byKey?.get(key) ?: return
+        val m = tasteOf(s) ?: return
+        if (!m.isEmpty && tasteMeta[key] != m) tasteMeta = lib.saveTasteMeta(key, m)
+    }
+
+    /**
+     * Vorschläge neu berechnen, wenn sich Verlauf oder Listen ändern. Mit TMDB-Schlüssel kommen
+     * ähnliche Titel, Titel derselben Person und fehlende Genres und Besetzungen dazu.
+     */
+    fun updateSuggestions() {
+        val lib = library ?: return
+        val catalogs = listOf(Kind.MOVIE, Kind.SERIES).mapNotNull { k -> readyCatalog(k)?.let { k to it } }.toMap()
+        if (catalogs.isEmpty()) return
+        val signals = Recommend.signals(favorites, recent, watched, continueList, seriesEpisodes)
+        suggestJob?.cancel()
+        suggestJob = viewModelScope.launch {
+            delay(300)
+            suspend fun compute(): Recommend.Result = withContext(Dispatchers.Default) {
+                val seed = Recommend.seeds(catalogs, signals).firstOrNull()
+                val person = Recommend.topPerson(catalogs, signals) { tasteOf(it) }
+                Recommend.compute(
+                    catalogs, signals, { tasteOf(it) },
+                    seed = seed, similarTitles = seed?.let { tmdbSimilar[it.key] }.orEmpty(),
+                    person = person, personTitles = person?.let { tmdbPerson[it] }.orEmpty(),
+                )
+            }
+            suggestions = compute()
+            if (AppSettings.tmdbKey.isBlank() || signals.isEmpty) return@launch
+            val language = AppSettings.language.ifEmpty { "de" }
+            var changed = false
+            // Fehlende Genres und Besetzungen der zuletzt gemochten Titel nachholen (höchstens zehn)
+            signals.liked.keys.take(30).mapNotNull { k -> catalogs.values.firstNotNullOfOrNull { it.byKey[k] } }
+                .filter { tasteMeta[it.key]?.cast.isNullOrBlank() && tmdbAsked.add("d:" + it.key) }
+                .take(10)
+                .forEach { s ->
+                    val d = runCatching {
+                        withContext(Dispatchers.IO) { Tmdb.details(s.name, s.year, vodInfos[s.key]?.tmdbId, s.kind == Kind.SERIES, language) }
+                    }.getOrNull() ?: return@forEach
+                    tmdb[s.key] = d
+                    val m = tasteOf(s)
+                    if (m != null && !m.isEmpty) {
+                        tasteMeta = lib.saveTasteMeta(s.key, m)
+                        changed = true
+                    }
+                }
+            val seed = Recommend.seeds(catalogs, signals).firstOrNull()
+            if (seed != null && tmdbAsked.add("s:" + seed.key)) {
+                runCatching {
+                    withContext(Dispatchers.IO) { Tmdb.similarTitles(seed.name, seed.year, vodInfos[seed.key]?.tmdbId, seed.kind == Kind.SERIES, language) }
+                }.getOrNull()?.let {
+                    tmdbSimilar[seed.key] = it
+                    changed = true
+                }
+            }
+            val person = withContext(Dispatchers.Default) { Recommend.topPerson(catalogs, signals) { tasteOf(it) } }
+            if (person != null && tmdbAsked.add("p:$person")) {
+                runCatching { withContext(Dispatchers.IO) { Tmdb.personTitles(person, language) } }.getOrNull()?.let {
+                    tmdbPerson[person] = it
+                    changed = true
+                }
+            }
+            if (changed) suggestions = compute()
+        }
+    }
+
+    /** Vorschläge einer Art für die Kategorie „Für dich“. */
+    fun forYou(kind: Kind): List<Stream> = suggestions.forYou[kind].orEmpty()
+
     fun position(key: String): Long = library?.position(key) ?: 0L
 
     /** Fortschritt 0..1 eines Films aus „Weiterschauen“, 0 wenn unbekannt. */
@@ -1132,6 +1238,7 @@ class AppViewModel(private val app: AppApplication) : BaseViewModel(app) {
             if (!item.local) {
                 lib.addRecent(item.recentKey)
                 recent = lib.recent()
+                rememberTaste(item.recentKey)
             }
             if (item.live && !item.catchup && !item.local && account != null) AppSettings.lastChannel = account + "\n" + item.key
         }

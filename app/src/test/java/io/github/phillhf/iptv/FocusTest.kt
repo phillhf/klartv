@@ -53,6 +53,7 @@ class FocusTest {
     private fun start(tab: Tab): AppViewModel {
         val app = RuntimeEnvironment.getApplication()
         AppSettings.theme = "NIGHT"
+        AppSettings.suggestHintDone = true
         AppSettings.language = "de"
         AppSettings.clearPin()
         I18n.init(app)

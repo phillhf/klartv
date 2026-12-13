@@ -244,7 +244,6 @@
  "PIN vergessen? Dann hilft nur, die App-Daten in den Android-Einstellungen zu löschen.": "PIN'i unuttun mu? Tek yol Android ayarlarından uygulama verilerini silmek.",
  "Zusatzdienste": "Ek hizmetler",
  "Freiwillig und nur mit deinem eigenen kostenlosen Schlüssel. Dann sendet die App den Titel eines Films oder einer Serie an den Dienst.": "İsteğe bağlı, yalnızca kendi ücretsiz anahtarınla. Uygulama o zaman başlığı hizmete gönderir.",
- "TMDB-Schlüssel (Bilder der Schauspieler, Trailer)": "TMDB anahtarı (oyuncu fotoğrafları, fragmanlar)",
  "OpenSubtitles-Schlüssel (Untertitelsuche)": "OpenSubtitles anahtarı (altyazı arama)",
  "Über die App": "Uygulama hakkında",
  "Klar TV enthält keine Sender und keine Inhalte. Die App spielt nur ab, was dein eigener Anbieter bereitstellt. Zugangsdaten, Favoriten und Verlauf bleiben auf diesem Gerät. Keine Werbung, kein Tracking.": "Klar TV kanal veya içerik barındırmaz. Yalnızca kendi sağlayıcının sunduğunu oynatır. Giriş bilgileri, favoriler ve geçmiş bu cihazda kalır. Reklam ve takip yok.",
@@ -498,5 +497,16 @@
  "Leeren": "Temizle",
  "Lade Protokoll …": "Günlük yükleniyor …",
  "%1 Einträge, neueste oben. Zugangsdaten sind unkenntlich gemacht.": "%1 kayıt, en yenisi üstte. Giriş bilgileri gizlenmiştir.",
- "Noch keine Einträge.": "Henüz kayıt yok."
+ "Noch keine Einträge.": "Henüz kayıt yok.",
+ "TMDB-Schlüssel (Schauspieler, Trailer, bessere Vorschläge)": "TMDB anahtarı (oyuncular, fragmanlar, daha iyi öneriler)",
+ "Für dich": "Sana özel",
+ "Gut bewertet": "Yüksek puanlı",
+ "Weil du „%1“ geschaut hast": "“%1” izlediğin için",
+ "Mehr mit %1": "%1 ile daha fazlası",
+ "Vorschläge für dich": "Sana öneriler",
+ "Klar TV schlägt dir Filme und Serien vor, die zu dem passen, was du schaust. Das berechnet die App nur auf diesem Gerät.": "Klar TV, izlediklerine uyan filmler ve diziler önerir. Uygulama bunu yalnızca bu cihazda hesaplar.",
+ "Bessere Vorschläge gibt es mit einem kostenlosen TMDB-Schlüssel: Dann kennt die App Genres, Schauspieler und ähnliche Titel. Dafür schickt sie die Titel, die du schaust, an TMDB.": "Ücretsiz bir TMDB anahtarıyla öneriler daha iyi olur: Uygulama türleri, oyuncuları ve benzer yapımları bilir. Bunun için izlediğin yapımların adlarını TMDB'ye gönderir.",
+ "Den Schlüssel bekommst du nach einer kostenlosen Anmeldung auf themoviedb.org unter Einstellungen → API. Eintragen kannst du ihn jederzeit in den Einstellungen unter „Zusatzdienste“.": "Anahtarı themoviedb.org'a ücretsiz kaydolduktan sonra Ayarlar → API bölümünde alırsın. İstediğin zaman ayarlarda “Ek hizmetler” altına girebilirsin.",
+ "Zu den Einstellungen": "Ayarlara git",
+ "Ohne Schlüssel weiter": "Anahtarsız devam et"
 }

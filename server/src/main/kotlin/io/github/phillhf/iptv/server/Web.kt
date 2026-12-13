@@ -270,6 +270,12 @@ class Web(
                 send(ex, 200, ok())
             }
             "state" -> send(ex, 200, state(session))
+            "suggest" -> {
+                val tips = core.suggestions(session.profile, session.unlocked)
+                val o = JSONObject().put("history", tips.basedOnHistory).put("forYou", JSONArray(tips.mixed().map { it.key }))
+                tips.seed?.let { seed -> o.put("seed", seed.name).put("similar", JSONArray(tips.similar.map { it.key })) }
+                send(ex, 200, o)
+            }
             "catalog" -> {
                 val kind = kind(r.q("kind"))
                 if (r.query["refresh"] == "1") core.rawCatalog(kind, refresh = true)
@@ -651,6 +657,6 @@ class Web(
         const val RESTART_CODE = 3
 
         /** Nur lesen, deshalb auch per GET. */
-        private val READ_ONLY = setOf("session", "state", "catalog", "now", "epg", "vod", "series", "probe", "update", "sync/state")
+        private val READ_ONLY = setOf("session", "state", "catalog", "now", "epg", "vod", "series", "probe", "update", "sync/state", "suggest")
     }
 }

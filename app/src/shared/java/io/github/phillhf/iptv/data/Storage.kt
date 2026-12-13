@@ -280,6 +280,30 @@ class Library(context: AppContext, accountId: String, profileId: String = "") {
         return map
     }
 
+    // ---------- Geschmack ----------
+
+    /** Genre, Besetzung und Regie von Geschautem und Gemerktem, für die Vorschläge. Nur dieses Profil. */
+    fun tasteMeta(): Map<String, TasteMeta> = runCatching {
+        val o = JSONObject(prefs.getString("taste_meta", "{}") ?: "{}")
+        o.keys().asSequence().toList().associateWith { k ->
+            val m = o.getJSONObject(k)
+            TasteMeta(m.optString("g").ifBlank { null }, m.optString("c").ifBlank { null }, m.optString("d").ifBlank { null })
+        }
+    }.getOrDefault(emptyMap())
+
+    fun saveTasteMeta(key: String, meta: TasteMeta): Map<String, TasteMeta> {
+        val map = LinkedHashMap(tasteMeta())
+        if (meta.isEmpty || map[key] == meta) return map
+        map.remove(key)
+        map[key] = meta
+        val o = JSONObject()
+        map.entries.toList().takeLast(400).forEach { (k, m) ->
+            o.put(k, JSONObject().put("g", m.genre ?: "").put("c", m.cast ?: "").put("d", m.director ?: ""))
+        }
+        prefs.edit().putString("taste_meta", o.toString()).apply()
+        return map
+    }
+
     // ---------- Tonversatz ----------
 
     /** Tonversatz je Sender oder Film in ms, positiv = Ton später. Gilt für alle Profile und wird abgeglichen. */

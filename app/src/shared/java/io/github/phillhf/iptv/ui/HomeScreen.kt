@@ -77,10 +77,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.phillhf.iptv.AppViewModel
 import io.github.phillhf.iptv.Screen
+import io.github.phillhf.iptv.data.AppSettings
 import io.github.phillhf.iptv.data.Catalog
 import io.github.phillhf.iptv.data.Category
 import io.github.phillhf.iptv.data.Kind
 import io.github.phillhf.iptv.data.Load
+import io.github.phillhf.iptv.data.Recommend
 import io.github.phillhf.iptv.platform.BackHandler
 import io.github.phillhf.iptv.platform.ListScrollbar
 import io.github.phillhf.iptv.platform.appIcon
@@ -106,6 +108,10 @@ private val NavCollapsed = 84.dp
 
 @Composable
 fun HomeScreen(vm: AppViewModel) {
+    val movies = vm.readyCatalog(Kind.MOVIE)
+    val series = vm.readyCatalog(Kind.SERIES)
+    LaunchedEffect(movies, series, vm.favorites, vm.recent, vm.watched, vm.continueList, AppSettings.tmdbKey) { vm.updateSuggestions() }
+    SuggestHint(vm)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 600.dp
         if (wide) {
@@ -257,6 +263,14 @@ private fun MediaScreen(vm: AppViewModel, kind: Kind, wide: Boolean) {
     }
 }
 
+/** „Für dich“ (oder „Gut bewertet“, solange es noch keinen Verlauf gibt) als erste Kategorie. */
+private fun withForYou(vm: AppViewModel, catalog: Catalog, forYou: List<io.github.phillhf.iptv.data.Stream>): List<Category> =
+    if (forYou.isEmpty()) {
+        catalog.categories
+    } else {
+        listOf(Category(Recommend.FOR_YOU, if (vm.suggestions.basedOnHistory) "Für dich" else "Gut bewertet")) + catalog.categories
+    }
+
 private fun openScreen(kind: Kind, s: io.github.phillhf.iptv.data.Stream) =
     if (kind == Kind.MOVIE) Screen.Movie(s) else Screen.Series(s)
 
@@ -266,8 +280,10 @@ private fun openScreen(kind: Kind, s: io.github.phillhf.iptv.data.Stream) =
  */
 @Composable
 private fun MediaWide(vm: AppViewModel, kind: Kind, catalog: Catalog) {
-    val current = vm.lastCategory[kind] ?: Catalog.ALL
-    val list = remember(catalog, current) { catalog.inCategory(current) }
+    val forYou = vm.forYou(kind)
+    val categories = withForYou(vm, catalog, forYou)
+    val current = (vm.lastCategory[kind] ?: Catalog.ALL).let { if (it == Recommend.FOR_YOU && forYou.isEmpty()) Catalog.ALL else it }
+    val list = remember(catalog, current, forYou) { if (current == Recommend.FOR_YOU) forYou else catalog.inCategory(current) }
     val item = vm.focused?.takeIf { it.kind == kind } ?: list.firstOrNull()
     val spot = item?.let { spotFor(vm, it) }
     var groupMenu by remember { mutableStateOf<Category?>(null) }
@@ -280,9 +296,9 @@ private fun MediaWide(vm: AppViewModel, kind: Kind, catalog: Catalog) {
         }
         Row(Modifier.fillMaxSize()) {
             CategoryRail(
-                catalog.categories,
+                categories,
                 current,
-                { catalog.inCategory(it).size },
+                { if (it == Recommend.FOR_YOU) forYou.size else catalog.inCategory(it).size },
                 Modifier.width(240.dp).fillMaxHeight().background(Klar.Bg.copy(alpha = 0.6f)),
                 locked = catalog.lockedIds,
                 onMenu = { id -> catalog.categories.firstOrNull { it.id == id && id != Catalog.ALL }?.let { groupMenu = it } },
@@ -337,8 +353,10 @@ private fun MediaWide(vm: AppViewModel, kind: Kind, catalog: Catalog) {
 
 @Composable
 private fun MediaPhone(vm: AppViewModel, kind: Kind, catalog: Catalog) {
-    val current = vm.lastCategory[kind] ?: Catalog.ALL
-    val list = remember(catalog, current) { catalog.inCategory(current) }
+    val forYou = vm.forYou(kind)
+    val categories = withForYou(vm, catalog, forYou)
+    val current = (vm.lastCategory[kind] ?: Catalog.ALL).let { if (it == Recommend.FOR_YOU && forYou.isEmpty()) Catalog.ALL else it }
+    val list = remember(catalog, current, forYou) { if (current == Recommend.FOR_YOU) forYou else catalog.inCategory(current) }
     var groupMenu by remember { mutableStateOf<Category?>(null) }
     groupMenu?.let { c -> GroupMenu(vm, kind, c, onDismiss = { groupMenu = null }) }
     Column(Modifier.fillMaxSize()) {
@@ -348,7 +366,7 @@ private fun MediaPhone(vm: AppViewModel, kind: Kind, catalog: Catalog) {
             modifier = Modifier.padding(start = 16.dp, top = 16.dp),
         )
         CategoryChips(
-            catalog.categories, current, { vm.chooseCategory(kind, it) }, locked = catalog.lockedIds,
+            categories, current, { vm.chooseCategory(kind, it) }, locked = catalog.lockedIds,
             onMenu = { id -> catalog.categories.firstOrNull { it.id == id && id != Catalog.ALL }?.let { groupMenu = it } },
         )
         LazyVerticalGrid(

@@ -100,6 +100,9 @@ Schlüssel“, für den Autostart. Nur dieses Gerät. */
 
     /** Eigene Schlüssel des Nutzers für Zusatzdienste, leer = aus. */
     var tmdbKey by Pref("")
+
+    /** Hinweis auf Vorschläge und TMDB-Schlüssel wurde einmal gezeigt. */
+    var suggestHintDone by Pref(false)
     var openSubtitlesKey by Pref("")
 
     // ---------- Kindersicherung ----------
