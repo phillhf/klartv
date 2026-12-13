@@ -76,6 +76,7 @@ sealed interface Screen {
     data object Log : Screen
     data class Movie(val stream: Stream) : Screen
     data class Series(val stream: Stream) : Screen
+    data class Actor(val person: io.github.phillhf.iptv.data.Person) : Screen
 }
 
 sealed interface EpgState {
@@ -1166,6 +1167,33 @@ class AppViewModel(private val app: AppApplication) : BaseViewModel(app) {
                 }
             }
             if (changed) suggestions = compute()
+        }
+    }
+
+    /** Filme und Serien einer Person, die der Anbieter hat; Schlüssel ist der Name. */
+    val actorTitles = mutableStateMapOf<String, Load<List<Stream>>>()
+
+    /** Holt bei TMDB alles, worin die Person mitspielt oder Regie führt, und behält nur, was abspielbar ist. */
+    fun loadActor(p: io.github.phillhf.iptv.data.Person) {
+        if (actorTitles[p.name] is Load.Ready || actorTitles[p.name] is Load.Loading) return
+        // Ohne geladene Listen ließe sich nichts abgleichen; die Seite fragt erneut, sobald sie da sind
+        if (readyCatalog(Kind.MOVIE) == null && readyCatalog(Kind.SERIES) == null) return
+        actorTitles[p.name] = Load.Loading
+        viewModelScope.launch {
+            actorTitles[p.name] = try {
+                val titles = withContext(Dispatchers.IO) { Tmdb.personTitles(p.name, AppSettings.language.ifEmpty { "de" }, p.tmdbId) }
+                val found = withContext(Dispatchers.Default) {
+                    listOf(Kind.MOVIE, Kind.SERIES).flatMap { readyCatalog(it)?.streams.orEmpty() }
+                        .filter { Recommend.normTitle(it.name) in titles }
+                        .distinctBy { it.key }
+                        .sortedWith(compareByDescending<Stream> { it.year?.toIntOrNull() ?: 0 }.thenBy { it.name })
+                }
+                Load.Ready(found)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Load.Error(friendlyError(e))
+            }
         }
     }
 

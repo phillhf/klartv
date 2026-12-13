@@ -508,5 +508,10 @@
  "Bessere Vorschläge gibt es mit einem kostenlosen TMDB-Schlüssel: Dann kennt die App Genres, Schauspieler und ähnliche Titel. Dafür schickt sie die Titel, die du schaust, an TMDB.": "You get better suggestions with a free TMDB key: the app then knows genres, actors and similar titles. To do this it sends the titles you watch to TMDB.",
  "Den Schlüssel bekommst du nach einer kostenlosen Anmeldung auf themoviedb.org unter Einstellungen → API. Eintragen kannst du ihn jederzeit in den Einstellungen unter „Zusatzdienste“.": "You get the key after a free sign-up at themoviedb.org under Settings → API. You can enter it at any time in Settings under “Additional services”.",
  "Zu den Einstellungen": "Go to settings",
- "Ohne Schlüssel weiter": "Continue without a key"
+ "Ohne Schlüssel weiter": "Continue without a key",
+ "Bei deinem Anbieter": "With your provider",
+ "Suche Filme und Serien mit %1 …": "Looking for movies and series with %1 …",
+ "Dein Anbieter hat nichts weiter mit %1.": "Your provider has nothing else with %1.",
+ "1 Film oder Serie zum Abspielen": "1 movie or series to play",
+ "%1 Filme und Serien zum Abspielen": "%1 movies and series to play"
 }

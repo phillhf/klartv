@@ -508,5 +508,10 @@
  "Bessere Vorschläge gibt es mit einem kostenlosen TMDB-Schlüssel: Dann kennt die App Genres, Schauspieler und ähnliche Titel. Dafür schickt sie die Titel, die du schaust, an TMDB.": "Avec une clé TMDB gratuite, les suggestions sont meilleures : l'application connaît alors les genres, les acteurs et les titres similaires. Pour cela, elle envoie à TMDB les titres que vous regardez.",
  "Den Schlüssel bekommst du nach einer kostenlosen Anmeldung auf themoviedb.org unter Einstellungen → API. Eintragen kannst du ihn jederzeit in den Einstellungen unter „Zusatzdienste“.": "Vous obtenez la clé après une inscription gratuite sur themoviedb.org, sous Paramètres → API. Vous pouvez la saisir à tout moment dans les réglages, sous « Services supplémentaires ».",
  "Zu den Einstellungen": "Aller aux réglages",
- "Ohne Schlüssel weiter": "Continuer sans clé"
+ "Ohne Schlüssel weiter": "Continuer sans clé",
+ "Bei deinem Anbieter": "Chez votre fournisseur",
+ "Suche Filme und Serien mit %1 …": "Recherche de films et séries avec %1 …",
+ "Dein Anbieter hat nichts weiter mit %1.": "Votre fournisseur n'a rien d'autre avec %1.",
+ "1 Film oder Serie zum Abspielen": "1 film ou série à regarder",
+ "%1 Filme und Serien zum Abspielen": "%1 films et séries à regarder"
 }

@@ -86,7 +86,8 @@ data class VodInfo(
     val tmdbId: String? = null,
 )
 
-data class Person(val name: String, val role: String?, val photo: String?)
+/** Eine Person der Besetzung; [tmdbId] > 0, wenn sie von TMDB kommt. */
+data class Person(val name: String, val role: String?, val photo: String?, val tmdbId: Long = 0)
 
 /** Eine Sendung im Programmführer, Zeiten in Millisekunden seit 1970. */
 data class EpgEntry(val title: String, val description: String, val start: Long, val end: Long)

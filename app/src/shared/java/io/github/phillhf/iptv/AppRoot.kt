@@ -12,6 +12,7 @@ import io.github.phillhf.iptv.data.Kind
 import io.github.phillhf.iptv.platform.BackHandler
 import io.github.phillhf.iptv.platform.LocalAppContext
 import io.github.phillhf.iptv.platform.ServerPermission
+import io.github.phillhf.iptv.ui.ActorScreen
 import io.github.phillhf.iptv.ui.AddAccountScreen
 import io.github.phillhf.iptv.ui.HomeScreen
 import io.github.phillhf.iptv.ui.LogScreen
@@ -44,6 +45,7 @@ internal fun App(vm: AppViewModel) {
                     Screen.Log -> LogScreen(onBack = { vm.back() })
                     is Screen.Movie -> MovieScreen(vm, top.stream)
                     is Screen.Series -> SeriesScreen(vm, top.stream)
+                    is Screen.Actor -> ActorScreen(vm, top.person)
                 }
             }
             PinRequest(vm)

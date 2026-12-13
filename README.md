@@ -43,7 +43,7 @@ Einrichtung, Befehle, Größe für Proxmox und Cloudflare-Tunnel: [server/README
 - **Updates** unter Windows: Die App fragt bei einer neuen Version, der Server aktualisiert sich nachts selbst; installiert wird nur, was mit dem Release-Schlüssel signiert ist
 - Eigene Videos und Musik aus freigegebenen Ordnern
 - Sechs Designs, sechs Sprachen (Deutsch, Englisch, Französisch, Spanisch, Italienisch, Türkisch)
-- Freiwillig mit eigenem Schlüssel: Schauspielerbilder und bessere Vorschläge von TMDB, Untertitelsuche bei OpenSubtitles
+- Freiwillig mit eigenem Schlüssel: Schauspielerbilder und bessere Vorschläge von TMDB (ein Tipp auf ein Bild zeigt alles mit dieser Person, das dein Anbieter hat), Untertitelsuche bei OpenSubtitles
 
 ## Bauen und Testen
 

@@ -155,9 +155,10 @@ object Tmdb {
     }
 
     /** Alle Filme und Serien, in denen eine Person mitspielt oder Regie führt. */
-    fun personTitles(name: String, language: String): Set<String> {
+    fun personTitles(name: String, language: String, tmdbId: Long = 0): Set<String> {
         if (AppSettings.tmdbKey.isBlank()) return emptySet()
-        val id = get("/search/person", mapOf("query" to name)).optJSONArray("results")?.optJSONObject(0)?.optLong("id")?.takeIf { it > 0 }
+        val id = tmdbId.takeIf { it > 0 }
+            ?: get("/search/person", mapOf("query" to name)).optJSONArray("results")?.optJSONObject(0)?.optLong("id")?.takeIf { it > 0 }
             ?: return emptySet()
         val credits = get("/person/$id/combined_credits", mapOf("language" to language))
         val out = LinkedHashSet<String>()
@@ -186,7 +187,7 @@ object Tmdb {
     fun parse(o: JSONObject): Details {
         val cast = o.optJSONObject("credits")?.optJSONArray("cast")
         val people = (0 until minOf(cast?.length() ?: 0, 20)).mapNotNull { cast?.optJSONObject(it) }.map {
-            Person(it.optString("name"), it.optStringOrNull("character"), it.optStringOrNull("profile_path")?.let { p -> "$IMAGES/w185$p" })
+            Person(it.optString("name"), it.optStringOrNull("character"), it.optStringOrNull("profile_path")?.let { p -> "$IMAGES/w185$p" }, it.optLong("id"))
         }
         val videos = o.optJSONObject("videos")?.optJSONArray("results")
         val trailer = (0 until (videos?.length() ?: 0)).mapNotNull { videos?.optJSONObject(it) }

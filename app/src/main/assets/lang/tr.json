@@ -508,5 +508,10 @@
  "Bessere Vorschläge gibt es mit einem kostenlosen TMDB-Schlüssel: Dann kennt die App Genres, Schauspieler und ähnliche Titel. Dafür schickt sie die Titel, die du schaust, an TMDB.": "Ücretsiz bir TMDB anahtarıyla öneriler daha iyi olur: Uygulama türleri, oyuncuları ve benzer yapımları bilir. Bunun için izlediğin yapımların adlarını TMDB'ye gönderir.",
  "Den Schlüssel bekommst du nach einer kostenlosen Anmeldung auf themoviedb.org unter Einstellungen → API. Eintragen kannst du ihn jederzeit in den Einstellungen unter „Zusatzdienste“.": "Anahtarı themoviedb.org'a ücretsiz kaydolduktan sonra Ayarlar → API bölümünde alırsın. İstediğin zaman ayarlarda “Ek hizmetler” altına girebilirsin.",
  "Zu den Einstellungen": "Ayarlara git",
- "Ohne Schlüssel weiter": "Anahtarsız devam et"
+ "Ohne Schlüssel weiter": "Anahtarsız devam et",
+ "Bei deinem Anbieter": "Sağlayıcında",
+ "Suche Filme und Serien mit %1 …": "%1 ile filmler ve diziler aranıyor …",
+ "Dein Anbieter hat nichts weiter mit %1.": "Sağlayıcında %1 ile başka bir şey yok.",
+ "1 Film oder Serie zum Abspielen": "Oynatılabilecek 1 film veya dizi",
+ "%1 Filme und Serien zum Abspielen": "Oynatılabilecek %1 film ve dizi"
 }

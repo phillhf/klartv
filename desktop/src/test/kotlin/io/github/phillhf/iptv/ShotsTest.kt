@@ -142,6 +142,15 @@ class ShotsTest {
         onUi { AppSettings.suggestHintDone = true }
         onUi { vm.open(Screen.Movie(vm.readyCatalog(Kind.MOVIE)!!.streams.first())) }
         shoot(scene, "win_film")
+        // Schauspieler: nur, was der Anbieter hat (die Liste von TMDB ist hier vorgegeben)
+        onUi {
+            val films = vm.readyCatalog(Kind.MOVIE)!!.streams.take(5) + vm.readyCatalog(Kind.SERIES)!!.streams.take(2)
+            vm.actorTitles["Sara Lindqvist"] = Load.Ready(films)
+            vm.back()
+            vm.open(Screen.Actor(io.github.phillhf.iptv.data.Person("Sara Lindqvist", null, null)))
+        }
+        shoot(scene, "win_schauspieler")
+        onUi { vm.back(); vm.open(Screen.Movie(vm.readyCatalog(Kind.MOVIE)!!.streams.first())) }
         onUi { vm.back(); vm.open(Screen.MultiView) }
         shoot(scene, "win_mehrere")
         onUi { vm.back(); vm.open(Screen.AddAccount) }

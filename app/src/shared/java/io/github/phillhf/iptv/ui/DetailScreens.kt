@@ -1,6 +1,8 @@
 package io.github.phillhf.iptv.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -72,6 +74,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import io.github.phillhf.iptv.AppViewModel
+import io.github.phillhf.iptv.Screen
 import io.github.phillhf.iptv.data.Load
 import io.github.phillhf.iptv.data.SeriesInfo
 import io.github.phillhf.iptv.data.Stream
@@ -246,11 +249,14 @@ fun trailerUrl(value: String?): String? {
 }
 
 @Composable
-private fun People(people: List<Person>, wide: Boolean) {
+private fun People(people: List<Person>, wide: Boolean, onOpen: (Person) -> Unit) {
     if (people.isEmpty()) return
     Shelf(t("Besetzung"), if (wide) 48.dp else 16.dp, Modifier.padding(top = 20.dp)) {
         items(people) { p ->
-            Column(Modifier.width(96.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(
+                Modifier.width(96.dp).focusRing(RoundedCornerShape(12.dp)).clip(RoundedCornerShape(12.dp)).clickable { onOpen(p) }.padding(vertical = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
                 Box(Modifier.size(84.dp).clip(CircleShape).background(Klar.SurfaceHigh), contentAlignment = Alignment.Center) {
                     if (p.photo != null) {
                         AsyncImage(p.photo, p.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
@@ -324,7 +330,7 @@ fun MovieScreen(vm: AppViewModel, stream: Stream) {
                     TrailerButton(info?.trailer ?: more?.trailer)
                 }
             }
-            item { People(more?.people.orEmpty(), wide) }
+            item { People(more?.people.orEmpty(), wide) { vm.open(Screen.Actor(it)) } }
             item { SimilarShelf(vm, stream, wide) }
         }
     }
@@ -443,7 +449,7 @@ fun SeriesScreen(vm: AppViewModel, stream: Stream) {
                     }
                 }
             }
-            item { People(more?.people.orEmpty(), wide) }
+            item { People(more?.people.orEmpty(), wide) { vm.open(Screen.Actor(it)) } }
             item { SimilarShelf(vm, stream, wide) }
         }
     }

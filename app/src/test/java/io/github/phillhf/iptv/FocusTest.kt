@@ -248,4 +248,26 @@ class FocusTest {
         assertEquals(path.toString(), pick, focused())
         assertTrue(compose.onAllNodes(androidx.compose.ui.test.hasText("Der Uhrmacher")).fetchSemanticsNodes().isNotEmpty())
     }
+
+    /** In der Besetzung ein Bild wählen: Es öffnet die Seite mit allem, was der Anbieter von der Person hat. */
+    @Test
+    fun actorFromCast() {
+        val vm = start(Tab.MOVIES)
+        val film = vm.readyCatalog(io.github.phillhf.iptv.data.Kind.MOVIE)!!.streams.first()
+        val person = io.github.phillhf.iptv.data.Person("Sara Lindqvist", "Kommissarin", null)
+        compose.runOnUiThread {
+            vm.tmdb[film.key] = io.github.phillhf.iptv.data.Tmdb.Details(listOf(person), null, null, null)
+            vm.actorTitles[person.name] = Load.Ready(listOf(film))
+            vm.open(Screen.Movie(film))
+        }
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(500)
+        until(Key.DirectionDown, "Sara Lindqvist", 12)
+        press(Key.DirectionCenter)
+        compose.waitForIdle()
+        assertTrue(path.toString(), vm.stack.last() is Screen.Actor)
+        compose.mainClock.advanceTimeBy(500)
+        compose.waitForIdle()
+        assertTrue(path.toString(), compose.onAllNodes(androidx.compose.ui.test.hasText("1 Film oder Serie zum Abspielen")).fetchSemanticsNodes().isNotEmpty())
+    }
 }
