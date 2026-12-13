@@ -167,6 +167,22 @@ class AppViewModel(private val app: AppApplication) : BaseViewModel(app) {
     /** Schauspielerbilder und Ergänzungen von TMDB, nur mit eigenem Schlüssel des Nutzers. */
     val tmdb = mutableStateMapOf<String, Tmdb.Details>()
 
+    /** Suche: bleibt erhalten, wenn ein Treffer geöffnet und wieder verlassen wird. */
+    var searchQuery by mutableStateOf("")
+        private set
+    val searchList = androidx.compose.foundation.lazy.LazyListState()
+    val searchRows = HashMap<String, androidx.compose.foundation.lazy.LazyListState>()
+    /** Zuletzt gewählter Treffer, bekommt beim Zurückkommen wieder den Fokus. */
+    var searchPick: String? = null
+
+    fun search(text: String) {
+        if (text.trim() != searchQuery.trim()) {
+            searchRows.clear()
+            searchPick = null
+        }
+        searchQuery = text
+    }
+
     /** Vorschläge aus dem Verlauf dieses Profils, auf dem Gerät berechnet. */
     var suggestions by mutableStateOf(Recommend.Result.EMPTY)
         private set

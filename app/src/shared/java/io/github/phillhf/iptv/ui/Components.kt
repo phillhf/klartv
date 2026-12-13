@@ -389,11 +389,11 @@ fun Shelf(
     title: String,
     side: Dp,
     modifier: Modifier = Modifier,
+    state: LazyListState = rememberLazyListState(),
     content: LazyListScope.() -> Unit,
 ) {
     Column(modifier) {
         Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = side, bottom = 4.dp))
-        val state = rememberLazyListState()
         val row = @Composable {
             LazyRow(
                 state = state,

@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -464,7 +465,9 @@ private fun kindPlural(kind: Kind) = when (kind) {
 @Composable
 private fun SearchScreen(vm: AppViewModel, wide: Boolean) {
     LaunchedEffect(vm.active?.id) { Kind.entries.forEach { vm.ensureLoaded(it) } }
-    var query by rememberSaveable { mutableStateOf("") }
+    // Suchbegriff, Position und gewählter Treffer liegen im ViewModel: Nach dem Zurückkommen aus
+    // einem Treffer ist alles wieder so wie vorher
+    val query = vm.searchQuery
     val catalogs = Kind.entries.map { vm.readyCatalog(it) }
     val q = query.trim()
     val results = remember(q, catalogs) {
@@ -490,11 +493,11 @@ private fun SearchScreen(vm: AppViewModel, wide: Boolean) {
         }
     }
     val side = if (wide) 48.dp else 16.dp
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 24.dp, bottom = 32.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), state = vm.searchList, contentPadding = PaddingValues(top = 24.dp, bottom = 32.dp)) {
         item {
             OutlinedTextField(
                 value = query,
-                onValueChange = { query = it },
+                onValueChange = { vm.search(it) },
                 placeholder = { Text(t("Sender, Filme oder Serien suchen")) },
                 leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                 singleLine = true,
@@ -512,7 +515,13 @@ private fun SearchScreen(vm: AppViewModel, wide: Boolean) {
             item { LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = side, vertical = 8.dp), color = Klar.Accent) }
         }
         item { Spacer(Modifier.height(20.dp)) }
-        items(results) { ShelfView(vm, it, side, wide) {} }
+        items(results, key = { it.title }) { shelf ->
+            ShelfView(
+                vm, shelf, side, wide,
+                rowState = vm.searchRows.getOrPut(shelf.title) { LazyListState() },
+                focusKey = vm.searchPick,
+            ) { tile -> (tile as? Tile.Item)?.let { vm.searchPick = it.stream.key } }
+        }
         if (q.length >= 2 && results.isEmpty()) {
             item { Text(t("Nichts gefunden für „%1“.", q), modifier = Modifier.padding(horizontal = side), color = Klar.TextDim) }
         }

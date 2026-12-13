@@ -18,8 +18,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -183,7 +185,16 @@ fun buildShelves(vm: AppViewModel, featured: List<Stream>): List<ShelfData> {
 }
 
 @Composable
-fun ShelfView(vm: AppViewModel, data: ShelfData, side: Dp, wide: Boolean, onFocusTile: (Tile) -> Unit) {
+fun ShelfView(
+    vm: AppViewModel,
+    data: ShelfData,
+    side: Dp,
+    wide: Boolean,
+    rowState: LazyListState = rememberLazyListState(),
+    /** Beim Zurückkehren den Fokus wieder auf diesen Titel setzen (z. B. in der Suche). */
+    focusKey: String? = null,
+    onFocusTile: (Tile) -> Unit,
+) {
     val context = LocalAppContext.current
     val siblings = remember(data) { data.tiles.mapNotNull { (it as? Tile.Item)?.stream } }
     var menu by remember { mutableStateOf<ContinueEntry?>(null) }
@@ -199,6 +210,13 @@ fun ShelfView(vm: AppViewModel, data: ShelfData, side: Dp, wide: Boolean, onFocu
         if (cardFocused) data.tiles.getOrNull(place.coerceAtMost(data.tiles.lastIndex))?.let(onFocusTile)
         refocus = null
     }
+    LaunchedEffect(Unit) {
+        val i = focusKey?.let { k -> data.tiles.indexOfFirst { (it as? Tile.Item)?.stream?.key == k } } ?: -1
+        if (i >= 0) {
+            if (rowState.layoutInfo.visibleItemsInfo.none { it.index == i }) rowState.scrollToItem(i)
+            refocus = i
+        }
+    }
     menu?.let { entry ->
         ContinueMenu(vm, entry, onDismiss = { menu = null }) {
             refocus = data.tiles.indexOfFirst { (it as? Tile.Resume)?.entry == entry }.coerceAtLeast(0)
@@ -213,7 +231,7 @@ fun ShelfView(vm: AppViewModel, data: ShelfData, side: Dp, wide: Boolean, onFocu
             vm.removeRecent(s.key)
         }
     }
-    Shelf(data.title, side) {
+    Shelf(data.title, side, state = rowState) {
         itemsIndexed(data.tiles) { index, tile ->
             val place = refocus?.coerceAtMost(data.tiles.lastIndex)
             val focusHere = if (index == place) {

@@ -222,4 +222,30 @@ class FocusTest {
         press(Key.DirectionUp)
         assertTrue(path.toString(), focused().isNotEmpty() && focused() != bar)
     }
+
+    /** Treffer öffnen und zurück: Suchbegriff, Treffer und Fokus sind noch da. */
+    @Test
+    fun searchSurvivesOpeningAHit() {
+        val vm = start(Tab.SEARCH)
+        compose.runOnUiThread { vm.search("Der") }
+        compose.waitForIdle()
+        // Aus der Seitenleiste ins Suchfeld, dann hinunter zu den Treffern
+        press(Key.DirectionRight)
+        press(Key.DirectionRight)
+        until(Key.DirectionDown, "Der Uhrmacher", 4)
+        press(Key.DirectionRight)
+        val pick = focused()
+        assertTrue(path.toString(), pick.startsWith("Der ") && !pick.contains("Uhrmacher"))
+        press(Key.DirectionCenter)
+        compose.waitForIdle()
+        assertTrue(path.toString(), vm.stack.last() is Screen.Movie)
+        compose.runOnUiThread { vm.back() }
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(500)
+        compose.waitForIdle()
+        path += "zurück -> ${focused()}"
+        assertEquals("Der", vm.searchQuery)
+        assertEquals(path.toString(), pick, focused())
+        assertTrue(compose.onAllNodes(androidx.compose.ui.test.hasText("Der Uhrmacher")).fetchSemanticsNodes().isNotEmpty())
+    }
 }
