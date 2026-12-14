@@ -253,6 +253,11 @@ fun SettingsScreen(vm: AppViewModel) {
         Section(t("Aussehen und Sprache")) {
             Text(t("Design"))
             Palettes()
+            SwitchRow(
+                t("Filme und Serien nach Genre ordnen"),
+                t("Statt der Kategorien des Anbieters: vorne deine Vorschläge, dann Genres wie Action, Komödie oder Drama. Klappt nur, wenn der Anbieter Genres mitliefert."),
+                AppSettings.genreView,
+            ) { AppSettings.genreView = it }
             Text(t("Sprache"))
             Options(listOf("" to t("Wie das Gerät")) + I18n.languages, AppSettings.language) {
                 AppSettings.language = it

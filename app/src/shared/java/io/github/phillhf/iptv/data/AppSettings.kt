@@ -103,6 +103,9 @@ Schlüssel“, für den Autostart. Nur dieses Gerät. */
 
     /** Hinweis auf Vorschläge und TMDB-Schlüssel wurde einmal gezeigt. */
     var suggestHintDone by Pref(false)
+
+    /** Filme und Serien nach Genre statt nach den Kategorien des Anbieters ordnen. */
+    var genreView by Pref(false)
     var openSubtitlesKey by Pref("")
 
     // ---------- Kindersicherung ----------

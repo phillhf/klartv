@@ -15,7 +15,9 @@ PART = re.compile(r'"((?:[^"\\]|\\.)*)"')
 # Texte, die über Variablen in t() gelangen
 EXTRA = ['Start', 'Live-TV', 'Programm', 'Filme', 'Serien', 'Favoriten', 'Mediathek', 'Suche', 'Einstellungen', 'Alle', 'Sonstige', 'Ohne Namen', 'Ohne Gruppe',
          'Nachtblau', 'Reines Schwarz', 'Violett', 'Smaragd', 'Abendrot', 'Graphit', 'unbekannt', 'verpasst', 'Angehalten', 'Es kam kein Bild an.',
-         'Tonformat nicht unterstützt']
+         'Tonformat nicht unterstützt',
+         # Genre-Namen aus data/Genres.kt (die Genre-Ansicht zeigt sie übersetzt)
+         'Action', 'Abenteuer', 'Animation', 'Komödie', 'Krimi', 'Drama', 'Dokumentation', 'Familie', 'Fantasy', 'Historie', 'Horror', 'Kinder', 'Musik', 'Mystery', 'Liebesfilm', 'Science-Fiction', 'Thriller', 'Krieg', 'Western', 'Sport', 'Biografie', 'Reality', 'Weihnachten']
 
 
 def sources():

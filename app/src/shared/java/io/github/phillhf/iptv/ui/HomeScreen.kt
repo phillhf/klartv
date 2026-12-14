@@ -83,6 +83,7 @@ import io.github.phillhf.iptv.data.Catalog
 import io.github.phillhf.iptv.data.Category
 import io.github.phillhf.iptv.data.Kind
 import io.github.phillhf.iptv.data.Load
+import io.github.phillhf.iptv.data.Genres
 import io.github.phillhf.iptv.data.Recommend
 import io.github.phillhf.iptv.platform.BackHandler
 import io.github.phillhf.iptv.platform.ListScrollbar
@@ -264,13 +265,55 @@ private fun MediaScreen(vm: AppViewModel, kind: Kind, wide: Boolean) {
     }
 }
 
-/** „Für dich“ (oder „Gut bewertet“, solange es noch keinen Verlauf gibt) als erste Kategorie. */
-private fun withForYou(vm: AppViewModel, catalog: Catalog, forYou: List<io.github.phillhf.iptv.data.Stream>): List<Category> =
-    if (forYou.isEmpty()) {
-        catalog.categories
-    } else {
-        listOf(Category(Recommend.FOR_YOU, if (vm.suggestions.basedOnHistory) "Für dich" else "Gut bewertet")) + catalog.categories
+/**
+ * Die Gruppen links bzw. oben: entweder die Kategorien des Anbieters mit „Für dich“ davor, oder
+ * (Einstellung „Nach Genre ordnen“) die persönlichen Gruppen und danach die Genres.
+ */
+private class Groups(
+    val categories: List<Category>,
+    val items: (String) -> List<io.github.phillhf.iptv.data.Stream>,
+    /** Kategorien des Anbieters, nur die haben ein Menü (umbenennen, ausblenden …). */
+    val providerIds: Set<String>,
+    val fallback: String,
+)
+
+@Composable
+private fun rememberGroups(vm: AppViewModel, kind: Kind, catalog: Catalog): Groups {
+    val tips = vm.suggestions
+    val genre = AppSettings.genreView
+    return remember(catalog, tips, genre) {
+        val forYou = tips.forYou[kind].orEmpty()
+        val forYouName = if (tips.basedOnHistory) t("Für dich") else t("Gut bewertet")
+        val providerIds = catalog.categories.mapTo(HashSet()) { it.id }.apply { remove(Catalog.ALL) }
+        val view = if (genre) {
+            val inHere = { s: io.github.phillhf.iptv.data.Stream -> s.kind == kind && catalog.byKey.containsKey(s.key) }
+            Genres.build(
+                catalog.streams,
+                listOf(
+                    Genres.Personal(Recommend.FOR_YOU, forYouName, forYou),
+                    Genres.Personal(Genres.SIMILAR, tips.seed?.let { t("Weil du „%1“ geschaut hast", it.name) }.orEmpty(), tips.similar.filter(inHere)),
+                    Genres.Personal(Genres.PERSON, tips.person?.let { t("Mehr mit %1", it) }.orEmpty(), tips.withPerson.filter(inHere)),
+                ),
+                allName = "Alle",
+                otherName = t("Weitere"),
+                categoryNames = catalog.categories.associate { it.id to it.name },
+            ).takeIf { it.hasGenres }
+        } else {
+            null
+        }
+        if (view != null) {
+            Groups(view.categories, view::items, emptySet(), view.categories.first().id)
+        } else {
+            val categories = if (forYou.isEmpty()) catalog.categories else listOf(Category(Recommend.FOR_YOU, forYouName)) + catalog.categories
+            Groups(categories, { id -> if (id == Recommend.FOR_YOU) forYou else catalog.inCategory(id) }, providerIds, Catalog.ALL)
+        }
     }
+}
+
+/** Gewählte Gruppe, sofern es sie in dieser Ansicht gibt; sonst die erste sinnvolle. */
+private fun currentGroup(vm: AppViewModel, kind: Kind, groups: Groups): String =
+    vm.lastCategory[kind]?.takeIf { id -> groups.categories.any { it.id == id } && (id == Catalog.ALL || groups.items(id).isNotEmpty() || id in groups.providerIds) }
+        ?: groups.fallback
 
 private fun openScreen(kind: Kind, s: io.github.phillhf.iptv.data.Stream) =
     if (kind == Kind.MOVIE) Screen.Movie(s) else Screen.Series(s)
@@ -281,10 +324,10 @@ private fun openScreen(kind: Kind, s: io.github.phillhf.iptv.data.Stream) =
  */
 @Composable
 private fun MediaWide(vm: AppViewModel, kind: Kind, catalog: Catalog) {
-    val forYou = vm.forYou(kind)
-    val categories = withForYou(vm, catalog, forYou)
-    val current = (vm.lastCategory[kind] ?: Catalog.ALL).let { if (it == Recommend.FOR_YOU && forYou.isEmpty()) Catalog.ALL else it }
-    val list = remember(catalog, current, forYou) { if (current == Recommend.FOR_YOU) forYou else catalog.inCategory(current) }
+    val groups = rememberGroups(vm, kind, catalog)
+    val categories = groups.categories
+    val current = currentGroup(vm, kind, groups)
+    val list = remember(groups, current) { groups.items(current) }
     val item = vm.focused?.takeIf { it.kind == kind } ?: list.firstOrNull()
     val spot = item?.let { spotFor(vm, it) }
     var groupMenu by remember { mutableStateOf<Category?>(null) }
@@ -299,10 +342,10 @@ private fun MediaWide(vm: AppViewModel, kind: Kind, catalog: Catalog) {
             CategoryRail(
                 categories,
                 current,
-                { if (it == Recommend.FOR_YOU) forYou.size else catalog.inCategory(it).size },
+                { groups.items(it).size },
                 Modifier.width(240.dp).fillMaxHeight().background(Klar.Bg.copy(alpha = 0.6f)),
                 locked = catalog.lockedIds,
-                onMenu = { id -> catalog.categories.firstOrNull { it.id == id && id != Catalog.ALL }?.let { groupMenu = it } },
+                onMenu = { id -> catalog.categories.firstOrNull { it.id == id && id in groups.providerIds }?.let { groupMenu = it } },
             ) { vm.chooseCategory(kind, it) }
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 Crossfade(targetState = spot, animationSpec = tween(250), label = "Info") { s ->
@@ -354,10 +397,10 @@ private fun MediaWide(vm: AppViewModel, kind: Kind, catalog: Catalog) {
 
 @Composable
 private fun MediaPhone(vm: AppViewModel, kind: Kind, catalog: Catalog) {
-    val forYou = vm.forYou(kind)
-    val categories = withForYou(vm, catalog, forYou)
-    val current = (vm.lastCategory[kind] ?: Catalog.ALL).let { if (it == Recommend.FOR_YOU && forYou.isEmpty()) Catalog.ALL else it }
-    val list = remember(catalog, current, forYou) { if (current == Recommend.FOR_YOU) forYou else catalog.inCategory(current) }
+    val groups = rememberGroups(vm, kind, catalog)
+    val categories = groups.categories
+    val current = currentGroup(vm, kind, groups)
+    val list = remember(groups, current) { groups.items(current) }
     var groupMenu by remember { mutableStateOf<Category?>(null) }
     groupMenu?.let { c -> GroupMenu(vm, kind, c, onDismiss = { groupMenu = null }) }
     Column(Modifier.fillMaxSize()) {
@@ -368,7 +411,7 @@ private fun MediaPhone(vm: AppViewModel, kind: Kind, catalog: Catalog) {
         )
         CategoryChips(
             categories, current, { vm.chooseCategory(kind, it) }, locked = catalog.lockedIds,
-            onMenu = { id -> catalog.categories.firstOrNull { it.id == id && id != Catalog.ALL }?.let { groupMenu = it } },
+            onMenu = { id -> catalog.categories.firstOrNull { it.id == id && id in groups.providerIds }?.let { groupMenu = it } },
         )
         LazyVerticalGrid(
             GridCells.Adaptive(108.dp),

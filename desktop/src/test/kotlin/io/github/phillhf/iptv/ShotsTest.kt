@@ -137,6 +137,12 @@ class ShotsTest {
         onUi { vm.tab = Tab.MOVIES; vm.chooseCategory(Kind.MOVIE, io.github.phillhf.iptv.data.Recommend.FOR_YOU) }
         shoot(scene, "win_filme_fuer_dich")
         assertTrue("Keine Vorschläge berechnet", vm.forYou(Kind.MOVIE).isNotEmpty())
+        // Nach Genre geordnet: vorne die Vorschläge, dann die Genres
+        onUi { AppSettings.genreView = true; vm.chooseCategory(Kind.MOVIE, "g:drama") }
+        shoot(scene, "win_filme_genre")
+        onUi { vm.tab = Tab.SERIES }
+        shoot(scene, "win_serien_genre")
+        onUi { AppSettings.genreView = false; vm.tab = Tab.MOVIES }
         onUi { AppSettings.suggestHintDone = false; vm.tab = Tab.START }
         shoot(scene, "win_hinweis_vorschlaege")
         onUi { AppSettings.suggestHintDone = true }

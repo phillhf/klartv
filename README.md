@@ -38,6 +38,7 @@ Einrichtung, Befehle, Größe für Proxmox und Cloudflare-Tunnel: [server/README
 - Tonspuren, Untertitel (Größe, Farbe, eigene Dateien), Tempo, Bildformat, Schlaf-Timer, Bild im Bild, Chromecast
 - **Selbstheilung bei Live-TV:** Ruckelt ein Sender nach Stunden, hängt er oder laufen Ton und Bild auseinander, baut die App ihn neu auf (spätestens alle 3 Stunden); auf Wunsch mit Diagnose-Einblendung
 - **Vorschläge:** „Für dich“, „Weil du … geschaut hast“ und „Mehr mit …“ aus dem eigenen Verlauf jedes Profils, berechnet nur auf dem Gerät; mit eigenem TMDB-Schlüssel genauer
+- **Nach Genre ordnen (Einstellung):** Filme und Serien statt nach den Kategorien des Anbieters (oft nach Streamingdienst) nach Genre, vorne die eigenen Vorschläge. Genres kommen aus den Angaben des Anbieters oder aus Kategorienamen wie „Action“ oder „Horrorfilme“
 - **Kindersicherung** mit PIN, sortierbare Favoriten, Suche über alles
 - **Profile** für mehrere Personen: eigene Favoriten, eigener Verlauf, Weiterschauen, Gesehen-Haken und Erinnerungen
 - **Updates** unter Windows: Die App fragt bei einer neuen Version, der Server aktualisiert sich nachts selbst; installiert wird nur, was mit dem Release-Schlüssel signiert ist
