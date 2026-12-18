@@ -128,3 +128,31 @@ object AppUpdates {
 
     fun checkNow() = Unit
 }
+
+/** Gespeicherte Listen für den Betrieb ohne Internet; im privaten App-Ordner, nicht in der Datensicherung. */
+private fun AppContext.cacheFile(name: String): java.io.File =
+    java.io.File(java.io.File(noBackupFilesDir, "listen").apply { mkdirs() }, "$name.gz")
+
+fun AppContext.writeCache(name: String, write: (java.io.OutputStream) -> Unit) {
+    val f = cacheFile(name)
+    val tmp = java.io.File(f.path + ".tmp")
+    java.util.zip.GZIPOutputStream(tmp.outputStream().buffered()).use(write)
+    if (!tmp.renameTo(f)) tmp.delete()
+}
+
+fun AppContext.readCache(name: String): InputStream? =
+    cacheFile(name).takeIf { it.exists() }?.let { java.util.zip.GZIPInputStream(it.inputStream().buffered()) }
+
+fun AppContext.deleteCache(name: String) {
+    cacheFile(name).delete()
+}
+
+/** Gerade im Mobilfunk oder an einem Hotspot, der als begrenzt gilt (Datenvolumen zählt). */
+fun isMetered(context: AppContext): Boolean = runCatching {
+    val cm = context.getSystemService(android.net.ConnectivityManager::class.java)
+    val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return false
+    !caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+}.getOrDefault(false)
+
+/** Nur Android weiß, ob gerade Datenvolumen zählt. */
+const val knowsMetered = true

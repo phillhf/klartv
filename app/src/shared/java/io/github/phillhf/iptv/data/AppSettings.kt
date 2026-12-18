@@ -106,6 +106,9 @@ Schlüssel“, für den Autostart. Nur dieses Gerät. */
 
     /** Filme und Serien nach Genre statt nach den Kategorien des Anbieters ordnen. */
     var genreView by Pref(false)
+
+    /** Im Mobilfunk: vor 4K nachfragen und Sender in der kleinsten Fassung abspielen. */
+    var mobileSaver by Pref(true)
     var openSubtitlesKey by Pref("")
 
     // ---------- Kindersicherung ----------

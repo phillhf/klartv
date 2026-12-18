@@ -18,6 +18,7 @@ import io.github.phillhf.iptv.ui.HomeScreen
 import io.github.phillhf.iptv.ui.LogScreen
 import io.github.phillhf.iptv.ui.MovieScreen
 import io.github.phillhf.iptv.ui.MultiViewScreen
+import io.github.phillhf.iptv.ui.DataWarning
 import io.github.phillhf.iptv.ui.PinRequest
 import io.github.phillhf.iptv.ui.ProfilePicker
 import io.github.phillhf.iptv.ui.ReminderPopup
@@ -49,6 +50,7 @@ internal fun App(vm: AppViewModel) {
                 }
             }
             PinRequest(vm)
+            DataWarning(vm)
             ReminderPopup(vm)
             val context = LocalAppContext.current
             val live = vm.readyCatalog(Kind.LIVE)

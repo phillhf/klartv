@@ -353,10 +353,18 @@ fun StartScreen(vm: AppViewModel, wide: Boolean) {
     val live = vm.readyCatalog(Kind.LIVE)
     if (movies == null && series == null && live == null) {
         val error = Kind.entries.map { vm.catalog(it) }.filterIsInstance<Load.Error>().firstOrNull()
-        if (error != null && Kind.entries.none { vm.catalog(it) is Load.Loading }) {
-            ErrorBox(error.message, onSettings = { vm.tab = Tab.SETTINGS }) { Kind.entries.forEach { vm.ensureLoaded(it, force = true) } }
-        } else {
-            LoadingBox(t("Lade deine Sender, Filme und Serien …"))
+        // Auf dem Handy führen nur die Knöpfe oben zu Mediathek, Favoriten und Einstellungen: auch ohne Listen zeigen
+        Column(Modifier.fillMaxSize()) {
+            if (!wide) PhoneHeader(vm)
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                if (error != null && Kind.entries.none { vm.catalog(it) is Load.Loading }) {
+                    ErrorBox(error.message, onSettings = { vm.tab = Tab.SETTINGS }, onMedia = { vm.tab = Tab.MEDIA }) {
+                        Kind.entries.forEach { vm.ensureLoaded(it, force = true) }
+                    }
+                } else {
+                    LoadingBox(t("Lade deine Sender, Filme und Serien …"))
+                }
+            }
         }
         return
     }

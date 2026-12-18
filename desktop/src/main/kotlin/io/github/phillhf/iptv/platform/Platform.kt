@@ -243,3 +243,25 @@ private object IconPainter : Painter() {
         }
     }
 }
+
+/** Gespeicherte Listen für den Betrieb ohne Internet, wie die Einstellungen nur für das eigene Konto lesbar. */
+private fun AppContext.cacheFile(name: String): File = File(File(dataDir, "listen").apply { mkdirs() }, "$name.dat")
+
+fun AppContext.writeCache(name: String, write: (java.io.OutputStream) -> Unit) {
+    val bytes = java.io.ByteArrayOutputStream()
+    java.util.zip.GZIPOutputStream(bytes).use(write)
+    SecureFile.writeBytes(cacheFile(name), bytes.toByteArray())
+}
+
+fun AppContext.readCache(name: String): InputStream? =
+    SecureFile.readBytes(cacheFile(name))?.let { java.util.zip.GZIPInputStream(java.io.ByteArrayInputStream(it)) }
+
+fun AppContext.deleteCache(name: String) {
+    cacheFile(name).delete()
+}
+
+/** Am PC zählt kein Datenvolumen. */
+@Suppress("UNUSED_PARAMETER")
+fun isMetered(context: AppContext): Boolean = false
+
+const val knowsMetered = false

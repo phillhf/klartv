@@ -134,15 +134,23 @@ object SecureFile {
         }
     }
 
-    fun write(file: File, text: String) {
+    fun write(file: File, text: String) = writeBytes(file, text.toByteArray())
+
+    fun readBytes(file: File): ByteArray? {
+        if (!file.exists()) return null
+        if (!windows) return file.readBytes()
+        return runCatching { Crypt32Util.cryptUnprotectData(file.readBytes(), null, flags, null) }.getOrNull()
+    }
+
+    fun writeBytes(file: File, data: ByteArray) {
         val tmp = File(file.path + ".tmp")
         if (windows) {
-            tmp.writeBytes(Crypt32Util.cryptProtectData(text.toByteArray(), null, flags, "", null))
+            tmp.writeBytes(Crypt32Util.cryptProtectData(data, null, flags, "", null))
         } else {
             // Rechte vor dem Schreiben setzen, damit der Inhalt nie für andere lesbar ist
             tmp.delete()
             Files.createFile(tmp.toPath(), PosixFilePermissions.asFileAttribute(ownerOnly))
-            tmp.writeText(text)
+            tmp.writeBytes(data)
         }
         Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
     }

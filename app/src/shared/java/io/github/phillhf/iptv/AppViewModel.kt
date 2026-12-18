@@ -24,6 +24,8 @@ import io.github.phillhf.iptv.data.EpgImport
 import io.github.phillhf.iptv.data.Episode
 import io.github.phillhf.iptv.data.Http
 import io.github.phillhf.iptv.data.Kind
+import io.github.phillhf.iptv.data.ListCache
+import io.github.phillhf.iptv.data.Quality
 import io.github.phillhf.iptv.data.Library
 import io.github.phillhf.iptv.data.Load
 import io.github.phillhf.iptv.data.M3uBackend
@@ -45,6 +47,10 @@ import io.github.phillhf.iptv.data.friendlyError
 import io.github.phillhf.iptv.data.looksAdult
 import io.github.phillhf.iptv.data.moveInOrder
 import io.github.phillhf.iptv.platform.hasHomeRows
+import io.github.phillhf.iptv.platform.deleteCache
+import io.github.phillhf.iptv.platform.isMetered
+import io.github.phillhf.iptv.platform.readCache
+import io.github.phillhf.iptv.platform.writeCache
 import io.github.phillhf.iptv.platform.publishHomeRows
 import io.github.phillhf.iptv.data.shifted
 import io.github.phillhf.iptv.platform.AppApplication
@@ -148,6 +154,16 @@ class AppViewModel(private val app: AppApplication) : BaseViewModel(app) {
 
     /** Wann die Listen zuletzt vom Anbieter kamen, für das automatische Neuladen. */
     private val loadedAt = HashMap<Kind, Long>()
+
+    /**
+     * Listen, die ohne Verbindung aus dem Speicher kommen: Art → Zeitpunkt, an dem sie gespeichert wurden.
+     * Leer, solange alles frisch vom Anbieter kommt.
+     */
+    val offlineLists = mutableStateMapOf<Kind, Long>()
+
+    /** Warum die Listen nicht frisch geladen werden konnten. */
+    var offlineReason by mutableStateOf<String?>(null)
+        private set
     private var refreshJob: Job? = null
     private val vodInfos = mutableStateMapOf<String, VodInfo>()
     private val jobs = HashMap<Kind, Job>()
@@ -199,6 +215,15 @@ class AppViewModel(private val app: AppApplication) : BaseViewModel(app) {
     var unlocked by mutableStateOf(false)
         private set
     var pinRequest by mutableStateOf<(() -> Unit)?>(null)
+
+    /** Rückfrage vor einem 4K-Titel im Mobilfunk: Titel und was bei „Abspielen“ passiert. */
+    var dataWarning by mutableStateOf<Pair<String, () -> Unit>?>(null)
+
+    /** Zählt gerade Datenvolumen? Im Test austauschbar. */
+    internal var meteredCheck: (AppContext) -> Boolean = { isMetered(it) }
+
+    /** Fassungen je Sender, für die kleinste im Mobilfunk; gilt für eine bestimmte Senderliste. */
+    private var familyCache: Pair<Catalog, Map<String, List<Stream>>>? = null
     private val visible = HashMap<Kind, Triple<Catalog, Set<String>, Catalog>>()
 
     /** Eigene Ordnung der Listen (ausgeblendet, umbenannt, umsortiert). */
@@ -291,14 +316,15 @@ class AppViewModel(private val app: AppApplication) : BaseViewModel(app) {
                     if (fresh != null && fresh.streams.isNotEmpty() && backend === b) {
                         catalogs[kind] = Load.Ready(fresh)
                         loadedAt[kind] = System.currentTimeMillis()
+                        onlineAgain(kind, fresh)
                         if (kind == Kind.LIVE) {
                             nowEpg.clear()
                             epgCache.clear()
                             epgRequested.clear()
                         }
                     } else {
-                        // Nächster Versuch beim nächsten Durchgang in einer Stunde
-                        loadedAt[kind] = System.currentTimeMillis() - maxAge + 3_600_000L
+                        // Nächster Versuch beim nächsten Durchgang in einer Stunde, ohne Verbindung früher
+                        if (kind in offlineLists) retrySoon(kind) else loadedAt[kind] = System.currentTimeMillis() - maxAge + 3_600_000L
                     }
                 }
             }
@@ -315,6 +341,8 @@ class AppViewModel(private val app: AppApplication) : BaseViewModel(app) {
         focusJob?.cancel()
         catalogs.clear()
         loadedAt.clear()
+        offlineLists.clear()
+        offlineReason = null
         lastCategory.clear()
         vodInfos.clear()
         nowEpg.clear()
@@ -446,6 +474,7 @@ class AppViewModel(private val app: AppApplication) : BaseViewModel(app) {
         accounts = accounts.filter { it.id != a.id }
         store.save(accounts)
         Library.delete(app, a.id, profiles)
+        Kind.entries.forEach { k -> runCatching { app.deleteCache(ListCache.name(a.id, k)) } }
         viewModelScope.launch(Dispatchers.IO) { runCatching { epgDb.remove(a.id) } }
         if (active?.id == a.id) {
             val next = accounts.firstOrNull()
@@ -780,25 +809,75 @@ class AppViewModel(private val app: AppApplication) : BaseViewModel(app) {
         val current = catalogs[kind]
         if (!force && (current is Load.Ready<*> || current is Load.Loading)) return
         val format = liveFormat
+        val account = active
         jobs[kind]?.cancel()
-        catalogs[kind] = Load.Loading
+        // Beim erneuten Versuch ohne Verbindung die gespeicherte Liste stehen lassen
+        if (kind !in offlineLists) catalogs[kind] = Load.Loading
         jobs[kind] = viewModelScope.launch {
             val started = System.currentTimeMillis()
             AppLog.info("Lade $kind (${active?.type}) …")
             catalogs[kind] = try {
                 val catalog = withContext(Dispatchers.IO) { b.catalog(kind, format) }
                 AppLog.info("$kind geladen: ${catalog.streams.size} Einträge in ${System.currentTimeMillis() - started} ms, ${AppLog.memory()}")
+                onlineAgain(kind, catalog)
                 Load.Ready(catalog).also { loadedAt[kind] = System.currentTimeMillis() }
             } catch (e: CancellationException) {
                 AppLog.info("$kind abgebrochen nach ${System.currentTimeMillis() - started} ms")
                 throw e
             } catch (e: Throwable) {
                 AppLog.error("$kind nach ${System.currentTimeMillis() - started} ms, ${AppLog.memory()}", e)
-                Load.Error(friendlyError(e))
+                val current = rawCatalog(kind)?.takeIf { kind in offlineLists }
+                val saved = if (current != null || e !is Exception || account == null) null else savedList(account, kind)
+                when {
+                    current != null -> {
+                        offlineReason = friendlyError(e)
+                        retrySoon(kind)
+                        Load.Ready(current)
+                    }
+                    saved != null -> {
+                        AppLog.info("$kind ohne Verbindung: gespeicherte Liste vom ${java.util.Date(saved.savedAt)}, ${saved.catalog.streams.size} Einträge")
+                        offlineLists[kind] = saved.savedAt
+                        offlineReason = friendlyError(e)
+                        retrySoon(kind)
+                        Load.Ready(saved.catalog)
+                    }
+                    else -> Load.Error(friendlyError(e))
+                }
             }
             if (kind == Kind.LIVE) refreshEpg(force = false)
             publishHome()
         }
+    }
+
+    // ---------- Ohne Internet ----------
+
+    /** Frisch geladen: für das nächste Mal ohne Verbindung speichern. */
+    private fun onlineAgain(kind: Kind, catalog: Catalog) {
+        offlineLists.remove(kind)
+        if (offlineLists.isEmpty()) offlineReason = null
+        val account = active ?: return
+        if (catalog.streams.isEmpty()) return
+        val savedAt = System.currentTimeMillis()
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching {
+                app.writeCache(ListCache.name(account.id, kind)) { ListCache.write(it, catalog, savedAt) }
+            }.onFailure { AppLog.error("Liste $kind nicht gespeichert", it) }
+        }
+    }
+
+    private suspend fun savedList(account: Account, kind: Kind): ListCache.Saved? = withContext(Dispatchers.IO) {
+        runCatching { app.readCache(ListCache.name(account.id, kind))?.let { ListCache.read(it) } }.getOrNull()
+    }
+
+    /** Ohne Verbindung alle paar Minuten neu probieren, über [autoRefresh]. */
+    private fun retrySoon(kind: Kind) {
+        val maxAge = AppSettings.refreshMs
+        loadedAt[kind] = if (maxAge == Long.MAX_VALUE) System.currentTimeMillis() else System.currentTimeMillis() - maxAge + 2 * 60_000L
+    }
+
+    /** Knopf „Erneut versuchen“ im Hinweis ohne Internet. */
+    fun retryOnline() {
+        offlineLists.keys.toList().forEach { ensureLoaded(it, force = true) }
     }
 
     fun findStream(key: String): Stream? {
@@ -1271,6 +1350,42 @@ class AppViewModel(private val app: AppApplication) : BaseViewModel(app) {
 
     private fun playItems(context: AppContext, lib: Library, items: List<PlayItem>, index: Int) {
         if (items.isEmpty()) return
+        val saving = AppSettings.mobileSaver && runCatching { meteredCheck(context) }.getOrDefault(false)
+        val list = if (saving) smallerChannels(items) else items
+        val start = index.coerceIn(list.indices)
+        val first = list[start]
+        if (saving && !first.local && looksUhd(first)) {
+            dataWarning = first.title to { startPlayback(context, lib, list, start) }
+            return
+        }
+        startPlayback(context, lib, list, start)
+    }
+
+    /** Im Mobilfunk: Gibt es einen Sender auch kleiner (SD statt HD oder 4K), diese Fassung nehmen. */
+    private fun smallerChannels(items: List<PlayItem>): List<PlayItem> {
+        val live = readyCatalog(Kind.LIVE) ?: return items
+        if (items.none { it.live && !it.catchup && !it.local }) return items
+        val families = familyCache?.takeIf { it.first === live }?.second ?: Quality.families(live.streams).also { familyCache = live to it }
+        if (families.isEmpty()) return items
+        return items.map { item ->
+            val s = if (item.live && !item.catchup && !item.local) live.byKey[item.key] else null
+            val small = s?.let { Quality.smallest(it, families) }
+            if (s != null && small != null && small !== s) {
+                AppLog.info("Mobilfunk: ${s.name} → ${small.name}")
+                small.toPlayItem()
+            } else {
+                item
+            }
+        }
+    }
+
+    private fun looksUhd(item: PlayItem): Boolean {
+        val s = findStream(item.key) ?: findStream(item.recentKey)
+        val category = s?.let { st -> rawCatalog(st.kind)?.categories?.firstOrNull { it.id == st.categoryId }?.name }
+        return Quality.isUhd(item.title, s?.name, category)
+    }
+
+    private fun startPlayback(context: AppContext, lib: Library, items: List<PlayItem>, index: Int) {
         PlaybackQueue.items = items
         PlaybackQueue.startIndex = index.coerceIn(items.indices)
         PlaybackQueue.library = lib

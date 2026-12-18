@@ -503,12 +503,16 @@ fun LoadingBox(text: String = t("Lade Inhalte …")) {
 }
 
 @Composable
-fun ErrorBox(message: String, onSettings: (() -> Unit)? = null, onRetry: () -> Unit) {
+fun ErrorBox(message: String, onSettings: (() -> Unit)? = null, onMedia: (() -> Unit)? = null, onRetry: () -> Unit) {
     Centered {
         Text(message, textAlign = TextAlign.Center)
         Spacer(Modifier.height(16.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Button(onClick = onRetry, modifier = Modifier.focusRing(Pill)) { Text(t("Erneut versuchen")) }
+            // Ohne Internet bleibt das Heruntergeladene erreichbar
+            if (onMedia != null) {
+                OutlinedButton(onClick = onMedia, modifier = Modifier.focusRing(Pill)) { Text(t("Mediathek")) }
+            }
             // Auf dem Handy liegen die Einstellungen sonst nur auf der Startseite, die hier fehlt
             if (onSettings != null) {
                 OutlinedButton(onClick = onSettings, modifier = Modifier.focusRing(Pill)) { Text(t("Einstellungen")) }

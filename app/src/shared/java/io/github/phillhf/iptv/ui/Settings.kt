@@ -79,6 +79,7 @@ import io.github.phillhf.iptv.platform.autostartBlocked
 import io.github.phillhf.iptv.platform.canAutostart
 import io.github.phillhf.iptv.platform.openAutostartPermission
 import io.github.phillhf.iptv.platform.canPickFolder
+import io.github.phillhf.iptv.platform.knowsMetered
 import io.github.phillhf.iptv.platform.mouseDriven
 import io.github.phillhf.iptv.platform.openUrl
 import io.github.phillhf.iptv.platform.pickFolder
@@ -223,6 +224,13 @@ fun SettingsScreen(vm: AppViewModel) {
                 AppSettings.diagnostics,
             ) { AppSettings.diagnostics = it }
             SwitchRow(t("Live-Vorschau"), t("Spielt den gewählten Sender in der Senderliste klein ab (TV und Tablet)."), vm.livePreview) { vm.updateLivePreview(it) }
+            if (knowsMetered) {
+                SwitchRow(
+                    t("Datenvolumen sparen im Mobilfunk"),
+                    t("Fragt vor 4K-Titeln nach und spielt Sender, die es mehrfach gibt (SD, HD, 4K), in der kleinsten Fassung. Im WLAN ändert sich nichts."),
+                    AppSettings.mobileSaver,
+                ) { AppSettings.mobileSaver = it }
+            }
             Text(t("Bevorzugte Tonsprache"))
             Options(languageChoices(), AppSettings.audioLanguage) { AppSettings.audioLanguage = it }
             TextSetting(t("Eigene Player-Kennung (User-Agent), meist leer lassen"), AppSettings.userAgent) { AppSettings.userAgent = it.trim() }
@@ -661,6 +669,25 @@ fun PinDialog(title: String, hint: String?, onDismiss: () -> Unit, onConfirm: (S
         },
         confirmButton = { TextButton(onClick = confirm, modifier = Modifier.focusRing(Pill)) { Text("OK") } },
         dismissButton = { TextButton(onClick = onDismiss, modifier = Modifier.focusRing(Pill)) { Text(t("Abbrechen")) } },
+    )
+}
+
+/** Rückfrage vor einem 4K-Titel im Mobilfunk. */
+@Composable
+fun DataWarning(vm: AppViewModel) {
+    val (title, play) = vm.dataWarning ?: return
+    AlertDialog(
+        onDismissRequest = { vm.dataWarning = null },
+        modifier = Modifier.ignoreHeldKey(),
+        containerColor = Klar.Surface,
+        title = { Text(t("4K im Mobilfunk")) },
+        text = {
+            Text(t("„%1“ sieht nach 4K aus. Das verbraucht viel Datenvolumen, oft mehrere GB pro Stunde. Trotzdem abspielen?", title))
+        },
+        confirmButton = {
+            TextButton(onClick = { vm.dataWarning = null; play() }, modifier = Modifier.focusRing(Pill)) { Text(t("Trotzdem abspielen")) }
+        },
+        dismissButton = { TextButton(onClick = { vm.dataWarning = null }, modifier = Modifier.focusRing(Pill)) { Text(t("Abbrechen")) } },
     )
 }
 

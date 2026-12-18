@@ -539,5 +539,11 @@
  "Sport": "Sports",
  "Biografie": "Biography",
  "Reality": "Reality",
- "Weihnachten": "Christmas"
+ "Weihnachten": "Christmas",
+ "Kein Internet: gespeicherte Listen vom %1. Abspielen geht nur mit Heruntergeladenem.": "No internet: saved lists from %1. Only downloads can be played.",
+ "4K im Mobilfunk": "4K on mobile data",
+ "„%1“ sieht nach 4K aus. Das verbraucht viel Datenvolumen, oft mehrere GB pro Stunde. Trotzdem abspielen?": "“%1” looks like 4K. That uses a lot of data, often several GB per hour. Play anyway?",
+ "Trotzdem abspielen": "Play anyway",
+ "Datenvolumen sparen im Mobilfunk": "Save data on mobile networks",
+ "Fragt vor 4K-Titeln nach und spielt Sender, die es mehrfach gibt (SD, HD, 4K), in der kleinsten Fassung. Im WLAN ändert sich nichts.": "Asks before 4K titles and plays channels that exist in several versions (SD, HD, 4K) in the smallest one. Nothing changes on Wi-Fi."
 }

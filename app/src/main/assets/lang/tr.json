@@ -539,5 +539,11 @@
  "Sport": "Spor",
  "Biografie": "Biyografi",
  "Reality": "Realite",
- "Weihnachten": "Noel"
+ "Weihnachten": "Noel",
+ "Kein Internet: gespeicherte Listen vom %1. Abspielen geht nur mit Heruntergeladenem.": "İnternet yok: %1 tarihli kayıtlı listeler. Yalnızca indirilenler oynatılabilir.",
+ "4K im Mobilfunk": "Mobil veride 4K",
+ "„%1“ sieht nach 4K aus. Das verbraucht viel Datenvolumen, oft mehrere GB pro Stunde. Trotzdem abspielen?": "“%1” 4K gibi görünüyor. Bu çok veri tüketir, genellikle saatte birkaç GB. Yine de oynatılsın mı?",
+ "Trotzdem abspielen": "Yine de oynat",
+ "Datenvolumen sparen im Mobilfunk": "Mobil veride tasarruf",
+ "Fragt vor 4K-Titeln nach und spielt Sender, die es mehrfach gibt (SD, HD, 4K), in der kleinsten Fassung. Im WLAN ändert sich nichts.": "4K içeriklerden önce sorar ve birden fazla sürümü olan kanalları (SD, HD, 4K) en küçük sürümle oynatır. Wi-Fi'de hiçbir şey değişmez."
 }

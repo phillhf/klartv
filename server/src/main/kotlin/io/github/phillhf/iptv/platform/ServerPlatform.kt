@@ -31,3 +31,18 @@ fun AppContext.openAsset(path: String): InputStream =
     AppContext::class.java.getResourceAsStream("/$path") ?: throw java.io.FileNotFoundException(path)
 
 val appVersion: String by lazy { AppContext::class.java.getResource("/version.txt")?.readText()?.trim() ?: "?" }
+
+// Der Server braucht keine Listen für den Betrieb ohne Internet.
+@Suppress("UnusedReceiverParameter", "UNUSED_PARAMETER")
+fun AppContext.writeCache(name: String, write: (java.io.OutputStream) -> Unit) = Unit
+
+@Suppress("UnusedReceiverParameter", "UNUSED_PARAMETER")
+fun AppContext.readCache(name: String): InputStream? = null
+
+@Suppress("UnusedReceiverParameter", "UNUSED_PARAMETER")
+fun AppContext.deleteCache(name: String) = Unit
+
+@Suppress("UNUSED_PARAMETER")
+fun isMetered(context: AppContext): Boolean = false
+
+const val knowsMetered = false

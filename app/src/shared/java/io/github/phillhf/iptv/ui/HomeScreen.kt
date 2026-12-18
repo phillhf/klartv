@@ -38,6 +38,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarViewDay
+import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Home
@@ -59,6 +60,7 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -118,11 +120,15 @@ fun HomeScreen(vm: AppViewModel) {
         val wide = maxWidth >= 600.dp
         if (wide) {
             Box(Modifier.fillMaxSize()) {
-                Box(Modifier.fillMaxSize().padding(start = NavCollapsed)) { TabContent(vm, wide = true) }
+                Column(Modifier.fillMaxSize().padding(start = NavCollapsed)) {
+                    OfflineBar(vm, wide = true)
+                    Box(Modifier.weight(1f).fillMaxWidth()) { TabContent(vm, wide = true) }
+                }
                 SideNav(vm, vm.tab, { vm.tab = it }, Modifier.align(Alignment.CenterStart))
             }
         } else {
             Column(Modifier.fillMaxSize()) {
+                OfflineBar(vm, wide = false)
                 Box(Modifier.weight(1f).fillMaxWidth()) { TabContent(vm, wide = false) }
                 NavigationBar(containerColor = Klar.Surface) {
                     PhoneTabs.forEach { item ->
@@ -231,6 +237,29 @@ private fun NavItem(tab: Tab, selected: Boolean, expanded: Boolean, onClick: () 
                 modifier = Modifier.padding(start = 16.dp),
             )
         }
+    }
+}
+
+/** Ohne Internet: Hinweis, dass die gespeicherten Listen zu sehen sind, und der Weg zum Heruntergeladenen. */
+@Composable
+private fun OfflineBar(vm: AppViewModel, wide: Boolean) {
+    val since = vm.offlineLists.values.minOrNull() ?: return
+    val date = remember(since) { java.text.SimpleDateFormat("dd.MM., HH:mm", java.util.Locale.getDefault()).format(java.util.Date(since)) }
+    Row(
+        Modifier.fillMaxWidth().background(Klar.SurfaceHigh).padding(horizontal = if (wide) 24.dp else 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Filled.CloudOff, contentDescription = null, tint = Klar.TextDim, modifier = Modifier.size(20.dp))
+        Text(
+            t("Kein Internet: gespeicherte Listen vom %1. Abspielen geht nur mit Heruntergeladenem.", date),
+            style = MaterialTheme.typography.bodySmall,
+            color = Klar.TextDim,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).padding(horizontal = 10.dp),
+        )
+        if (vm.tab != Tab.MEDIA) TextButton(onClick = { vm.tab = Tab.MEDIA }, modifier = Modifier.focusRing(Pill)) { Text(t("Mediathek")) }
+        TextButton(onClick = { vm.retryOnline() }, modifier = Modifier.focusRing(Pill)) { Text(t("Erneut versuchen")) }
     }
 }
 

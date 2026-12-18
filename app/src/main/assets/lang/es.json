@@ -539,5 +539,11 @@
  "Sport": "Deportes",
  "Biografie": "Biografía",
  "Reality": "Reality",
- "Weihnachten": "Navidad"
+ "Weihnachten": "Navidad",
+ "Kein Internet: gespeicherte Listen vom %1. Abspielen geht nur mit Heruntergeladenem.": "Sin internet: listas guardadas del %1. Solo se pueden reproducir las descargas.",
+ "4K im Mobilfunk": "4K con datos móviles",
+ "„%1“ sieht nach 4K aus. Das verbraucht viel Datenvolumen, oft mehrere GB pro Stunde. Trotzdem abspielen?": "«%1» parece estar en 4K. Consume muchos datos, a menudo varios GB por hora. ¿Reproducir de todos modos?",
+ "Trotzdem abspielen": "Reproducir igualmente",
+ "Datenvolumen sparen im Mobilfunk": "Ahorrar datos móviles",
+ "Fragt vor 4K-Titeln nach und spielt Sender, die es mehrfach gibt (SD, HD, 4K), in der kleinsten Fassung. Im WLAN ändert sich nichts.": "Pregunta antes de títulos 4K y reproduce los canales con varias versiones (SD, HD, 4K) en la más pequeña. En wifi no cambia nada."
 }
