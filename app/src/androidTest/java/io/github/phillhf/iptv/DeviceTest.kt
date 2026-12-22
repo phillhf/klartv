@@ -16,6 +16,7 @@ import io.github.phillhf.iptv.data.Account
 import io.github.phillhf.iptv.data.AccountStore
 import io.github.phillhf.iptv.data.AppSettings
 import io.github.phillhf.iptv.data.EngineChoice
+import io.github.phillhf.iptv.player.PlaybackService
 import io.github.phillhf.iptv.data.Kind
 import io.github.phillhf.iptv.data.Library
 import io.github.phillhf.iptv.data.SourceType
@@ -137,6 +138,40 @@ class DeviceTest : DeviceBase() {
         Thread.sleep(3000)
         assertTrue("läuft weiter", main { p.ui.position } > before)
         shot("bild_in_bild")
+    }
+
+    /** „Nur Ton“ läuft hinter dem Startbildschirm weiter, hört auf die Medientaste und kommt mit Bild zurück. */
+    private fun audioInBackground(engine: String) {
+        val p = play(liveTs)
+        expectPlaying(p, engine, from = 1_500)
+        main { p.audioOnly(true) }
+        waitFor("Dienst für Nur Ton", 10) { PlaybackService.running }
+        shot("nur_ton_$engine")
+        ins.uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME)
+        Thread.sleep(3000)
+        val before = main { p.ui.position }
+        Thread.sleep(4000)
+        assertTrue("$engine läuft im Hintergrund weiter: ${main { state(p) }}", main { p.ui.playing && p.ui.position > before })
+        ins.uiAutomation.executeShellCommand("cmd media_session dispatch pause").close()
+        waitFor("$engine: Medientaste hält an", 10, { state(p) }) { !p.ui.playing }
+        ins.uiAutomation.executeShellCommand("cmd media_session dispatch play").close()
+        waitFor("$engine: Medientaste setzt fort", 30, { state(p) }) { p.ui.playing }
+        app.startActivity(Intent(app, PlayerActivity::class.java).setAction(PlayerActivity.RETURN).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        waitFor("Player wieder vorn", 15) { p.lifecycle.currentState == androidx.lifecycle.Lifecycle.State.RESUMED }
+        main { p.audioOnly(false) }
+        val back = main { p.ui.position }
+        waitFor("$engine spielt mit Bild weiter", 30, { state(p) }) { p.ui.playing && p.ui.position > back + 1_500 }
+        waitFor("Dienst beendet", 10) { !PlaybackService.running }
+        shot("nur_ton_zurueck_$engine")
+    }
+
+    @Test
+    fun a8_audioOnlyExo() = audioInBackground("ExoPlayer")
+
+    @Test
+    fun a9_audioOnlyVlc() {
+        ins.runOnMainSync { AppSettings.engine = EngineChoice.VLC }
+        audioInBackground("VLC")
     }
 
     // ---------- Downloads und Aufnahmen ----------

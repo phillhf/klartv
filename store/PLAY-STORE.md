@@ -104,6 +104,16 @@ Abgleich gehen sie nur direkt an das eigene zweite Gerät.
 - Video: Google will einen Link zu einem kurzen Bildschirmvideo, etwa als nicht gelistetes YouTube-Video. Darin
   startet man eine Aufnahme der Test-Playlist, schließt die App und zeigt die Benachrichtigung.
 
+**Vordergrunddienst (Medienwiedergabe):** Neu ab der Version mit „Nur Ton“. Solange die Erklärung fehlt, kann Google
+den automatischen Upload ablehnen.
+
+- Funktion: „Medienwiedergabe im Hintergrund“
+- Beschreibung: *„Der Nutzer schaltet im Player auf ‚Nur Ton‘. Der Ton des Senders läuft dann bei ausgeschaltetem
+  Bildschirm oder hinter einer anderen App weiter. Eine Benachrichtigung zeigt, was läuft, und hat Knöpfe für Pause
+  und Weiter. Nach zehn Minuten Pause beendet sich der Dienst selbst.“*
+- Video: Sender der Test-Playlist öffnen, „Nur Ton“ antippen, zum Startbildschirm wechseln, Benachrichtigung zeigen
+  und dort auf Pause tippen.
+
 **Genaue Wecker:** Klar TV nutzt `SCHEDULE_EXACT_ALARM` für geplante Aufnahmen. Das braucht keine Erklärung. Ab
 Android 14 schaltet der Nutzer die Erlaubnis selbst frei.
 

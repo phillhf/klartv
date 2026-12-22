@@ -10,6 +10,9 @@ import androidx.compose.ui.input.InputMode
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.performKeyInput
@@ -252,6 +255,33 @@ class ScreenshotTest {
         position = 2_400_000
         canStartOver = false
         controls = true
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun phone_8_sicherung() = shoot("phone_8_sicherung", setup = { it.tab = Tab.SETTINGS }, after = {
+        compose.onNodeWithText("Aus Sicherung wiederherstellen").performScrollTo()
+    })
+
+    /** Mit Spracherkennung steht das Mikrofon vor dem Suchfeld. */
+    @Test
+    @Config(qualifiers = PHONE)
+    fun phone_9_sprachsuche() {
+        val pm = org.robolectric.Shadows.shadowOf(RuntimeEnvironment.getApplication().packageManager)
+        val name = android.content.ComponentName("com.example.voice", "com.example.voice.Speak")
+        pm.addActivityIfNotPresent(name)
+        pm.addIntentFilterForActivity(name, android.content.IntentFilter("android.speech.action.RECOGNIZE_SPEECH").apply { addCategory("android.intent.category.DEFAULT") })
+        shoot("phone_9_sprachsuche", setup = {
+            it.tab = Tab.SEARCH
+            it.search("die akte nord", spoken = true)
+        }, after = { compose.onNodeWithContentDescription("Sprachsuche").assertExists() })
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun phone_7b_player_nur_ton() = player("phone_7b_player_nur_ton") {
+        canAudioOnly = true
+        audioOnly = true
     }
 
     @Test

@@ -18,6 +18,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.phillhf.iptv.sync.SyncLink
 import io.github.phillhf.iptv.transfer.Transfers
 import io.github.phillhf.iptv.ui.KlarTheme
+import io.github.phillhf.iptv.ui.Tab
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -35,6 +36,17 @@ class MainActivity : ComponentActivity() {
                 io.github.phillhf.iptv.ui.NotificationIntro()
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        androidx.lifecycle.ViewModelProvider(this)[AppViewModel::class.java].refreshWidget()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Erst beim Verlassen: Die Sprache kann sich inzwischen geändert haben
+        Shortcuts.update(this)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -56,6 +68,16 @@ class MainActivity : ComponentActivity() {
             vm.showMedia()
             return
         }
+        // Schnellzugriff vom App-Symbol
+        intent?.getStringExtra(OPEN)?.let { what ->
+            intent.removeExtra(OPEN)
+            when (what) {
+                Shortcuts.LAST -> vm.watchLastChannel()
+                Shortcuts.FAVORITES -> vm.showTab(Tab.FAVORITES)
+                Shortcuts.SEARCH -> vm.showTab(Tab.SEARCH)
+            }
+            return
+        }
         val account = intent?.getStringExtra(ACCOUNT) ?: return
         // Vom Startbildschirm des Fernsehers: weiterschauen
         intent.getStringExtra(TvHome.CONTINUE)?.let { key ->
@@ -72,6 +94,7 @@ class MainActivity : ComponentActivity() {
         const val CHANNEL = "reminder_channel"
         const val ACCOUNT = "reminder_account"
         const val OPEN_MEDIA = "open_media"
+        const val OPEN = "open"
     }
 }
 

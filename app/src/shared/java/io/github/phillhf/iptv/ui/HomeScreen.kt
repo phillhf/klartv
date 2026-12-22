@@ -46,6 +46,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
@@ -89,6 +90,7 @@ import io.github.phillhf.iptv.data.Genres
 import io.github.phillhf.iptv.data.Recommend
 import io.github.phillhf.iptv.platform.BackHandler
 import io.github.phillhf.iptv.platform.ListScrollbar
+import io.github.phillhf.iptv.data.SpokenSearch
 import io.github.phillhf.iptv.platform.appIcon
 import io.github.phillhf.iptv.platform.mouseDriven
 import io.github.phillhf.iptv.t
@@ -542,12 +544,15 @@ private fun SearchScreen(vm: AppViewModel, wide: Boolean) {
     val query = vm.searchQuery
     val catalogs = Kind.entries.map { vm.readyCatalog(it) }
     val q = query.trim()
-    val results = remember(q, catalogs) {
+    val spoken = vm.searchSpoken
+    val voice = rememberVoiceSearch { vm.search(it, spoken = true) }
+    val results = remember(q, catalogs, spoken) {
         if (q.length < 2) {
             emptyList()
         } else {
             Kind.entries.mapNotNull { kind ->
-                val hits = vm.readyCatalog(kind)?.streams.orEmpty().filter { it.name.contains(q, ignoreCase = true) }.take(60)
+                val all = vm.readyCatalog(kind)?.streams.orEmpty()
+                val hits = if (spoken) SpokenSearch.filter(all, q, 60) else all.filter { it.name.contains(q, ignoreCase = true) }.take(60)
                 if (hits.isEmpty()) {
                     null
                 } else {
@@ -567,21 +572,27 @@ private fun SearchScreen(vm: AppViewModel, wide: Boolean) {
     val side = if (wide) 48.dp else 16.dp
     LazyColumn(Modifier.fillMaxSize(), state = vm.searchList, contentPadding = PaddingValues(top = 24.dp, bottom = 32.dp)) {
         item {
-            OutlinedTextField(
-                value = query,
-                onValueChange = { vm.search(it) },
-                placeholder = { Text(t("Sender, Filme oder Serien suchen")) },
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                singleLine = true,
-                shape = Pill,
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = Klar.Accent,
-                    unfocusedBorderColor = Klar.SurfaceHigh,
-                    focusedContainerColor = Klar.Surface,
-                    unfocusedContainerColor = Klar.Surface,
-                ),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = side).widthIn(max = 720.dp).leaveWithArrows(),
-            )
+            Row(Modifier.fillMaxWidth().padding(horizontal = side), verticalAlignment = Alignment.CenterVertically) {
+                // Mikrofon vor dem Feld: am Fernseher so ohne Tippen erreichbar
+                voice?.let { listen ->
+                    RoundButton(Icons.Filled.Mic, t("Sprachsuche"), Modifier.padding(end = 10.dp), size = 52.dp) { listen() }
+                }
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { vm.search(it) },
+                    placeholder = { Text(t("Sender, Filme oder Serien suchen")) },
+                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                    singleLine = true,
+                    shape = Pill,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = Klar.Accent,
+                        unfocusedBorderColor = Klar.SurfaceHigh,
+                        focusedContainerColor = Klar.Surface,
+                        unfocusedContainerColor = Klar.Surface,
+                    ),
+                    modifier = Modifier.weight(1f, fill = false).fillMaxWidth().widthIn(max = 720.dp).leaveWithArrows(),
+                )
+            }
         }
         if (Kind.entries.any { vm.catalog(it) is Load.Loading }) {
             item { LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = side, vertical = 8.dp), color = Klar.Accent) }

@@ -52,6 +52,11 @@ import io.github.phillhf.iptv.platform.isMetered
 import io.github.phillhf.iptv.platform.readCache
 import io.github.phillhf.iptv.platform.writeCache
 import io.github.phillhf.iptv.platform.publishHomeRows
+import io.github.phillhf.iptv.platform.publishWidget
+import io.github.phillhf.iptv.platform.wantsWidget
+import io.github.phillhf.iptv.platform.widgetPlaced
+import io.github.phillhf.iptv.data.WidgetChannel
+import io.github.phillhf.iptv.data.WidgetData
 import io.github.phillhf.iptv.data.shifted
 import io.github.phillhf.iptv.platform.AppApplication
 import io.github.phillhf.iptv.platform.AppContext
@@ -192,7 +197,12 @@ class AppViewModel(private val app: AppApplication) : BaseViewModel(app) {
     /** Zuletzt gewählter Treffer, bekommt beim Zurückkommen wieder den Fokus. */
     var searchPick: String? = null
 
-    fun search(text: String) {
+    /** Der Suchbegriff wurde gesprochen: dann großzügiger vergleichen. */
+    var searchSpoken by mutableStateOf(false)
+        private set
+
+    fun search(text: String, spoken: Boolean = false) {
+        searchSpoken = spoken
         if (text.trim() != searchQuery.trim()) {
             searchRows.clear()
             searchPick = null
@@ -688,21 +698,68 @@ class AppViewModel(private val app: AppApplication) : BaseViewModel(app) {
 
     /** „Weiterschauen“ und Lieblingssender auf den Startbildschirm, kurz gesammelt. Gesperrtes kommt nie dorthin. */
     private fun publishHome() {
-        if (!hasHomeRows(app)) return
+        val rows = hasHomeRows(app)
+        val widget = wantsWidget(app)
+        if (!rows && !widget) return
         homeJob?.cancel()
         homeJob = viewModelScope.launch {
             delay(1500)
             val a = active
             if (a == null) {
-                withContext(Dispatchers.IO) { publishHomeRows(app, null, emptyList(), emptyList()) }
+                withContext(Dispatchers.IO) {
+                    if (rows) publishHomeRows(app, null, emptyList(), emptyList())
+                    if (widget) publishWidget(app, null)
+                }
                 return@launch
             }
             // Ohne Senderliste ließe sich nicht prüfen, was gesperrt ist; dann lieber warten
             val live = readyCatalog(Kind.LIVE) ?: return@launch
             val continued = continueList.filterNot { lockedForever(it.parentKey) }
             val channels = favorites.filter { it.startsWith("LIVE:") }.mapNotNull { live.byKey[it] }.filterNot { lockedForever(it.key) }
-            withContext(Dispatchers.IO) { publishHomeRows(app, a.id, continued, channels) }
+            if (rows) withContext(Dispatchers.IO) { publishHomeRows(app, a.id, continued, channels) }
+            if (widget) {
+                // Das Programm nur holen, wenn wirklich ein Widget auf dem Startbildschirm liegt
+                val placed = widgetPlaced(app)
+                val shown = channels.take(WidgetData.MAX).map { s -> WidgetChannel(s.key, s.name, s.logo, if (placed) widgetProgrammes(s) else emptyList()) }
+                withContext(Dispatchers.IO) { publishWidget(app, WidgetData(a.id, shown)) }
+            }
         }
+    }
+
+    /** Aus dem Programmführer zwei Tage im Voraus, sonst das, was der Anbieter gerade nennt. */
+    private suspend fun widgetProgrammes(s: Stream): List<EpgEntry> {
+        val now = System.currentTimeMillis()
+        val list = try {
+            if (epgState is EpgState.Ready) programmes(s, now, now + 48 * 3_600_000L) else epg(s.toPlayItem())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            emptyList()
+        }
+        return list.map { it.copy(description = "") }
+    }
+
+    /** Zurück in der App: Liegt inzwischen ein Widget auf dem Startbildschirm, bekommt es sein Programm. */
+    fun refreshWidget() {
+        if (widgetPlaced(app)) publishHome()
+    }
+
+    /** PIN gesetzt oder entfernt: Gesperrtes verschwindet vom Startbildschirm oder kommt zurück. */
+    fun pinChanged() = publishHome()
+
+    // ---------- Schnellzugriff vom App-Symbol ----------
+
+    fun showTab(target: Tab) {
+        if (active == null) return
+        stack.clear()
+        stack.add(Screen.Home)
+        tab = target
+    }
+
+    /** Zuletzt gesehener Sender; gab es noch keinen, die Senderliste. */
+    fun watchLastChannel() {
+        val (account, key) = AppSettings.lastChannel.split('\n').takeIf { it.size == 2 } ?: listOf("", "")
+        if (key.isNotEmpty() && accounts.any { it.id == account }) watchChannel(account, key) else showTab(Tab.LIVE)
     }
 
     /** Vom Startbildschirm: an der gemerkten Stelle weiterschauen. */
@@ -974,6 +1031,7 @@ class AppViewModel(private val app: AppApplication) : BaseViewModel(app) {
                 if (!force && old != null && System.currentTimeMillis() - old.time < AppSettings.refreshMs) {
                     epgState = EpgState.Ready(old.time, old.count)
                     applyRecordRules()
+                    publishHome()
                     return@launch
                 }
                 val urls = withContext(Dispatchers.IO) { EpgImport.urls(a) { b.epgUrl() } }
@@ -996,6 +1054,7 @@ class AppViewModel(private val app: AppApplication) : BaseViewModel(app) {
                 nowEpg.clear()
                 epgState = EpgState.Ready(System.currentTimeMillis(), result.count, result.failed)
                 applyRecordRules()
+                publishHome()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {

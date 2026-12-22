@@ -78,6 +78,7 @@ fun AddAccountScreen(vm: AppViewModel, onCancel: (() -> Unit)?) {
                 Icon(Icons.Filled.QrCode, contentDescription = null)
                 Text(t("Vom anderen Gerät übernehmen (QR-Code)"), modifier = Modifier.padding(start = 8.dp))
             }
+            BackupButtons(vm, canSave = false)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(
                     selected = type == SourceType.XTREAM,

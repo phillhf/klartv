@@ -1,6 +1,6 @@
 # Datenschutzerklärung der App „Klar TV“
 
-[English](PRIVACY.md) · Stand: 2. Dezember 2026 · Anbieter: phillhf
+[English](PRIVACY.md) · Stand: 22. Dezember 2026 · Anbieter: phillhf
 
 
 Klar TV hat keinen eigenen Server, kein Konto, keine Werbung und keine Auswertung des Nutzungsverhaltens.
@@ -8,6 +8,10 @@ Klar TV hat keinen eigenen Server, kein Konto, keine Werbung und keine Auswertun
 **Auf dem Gerät gespeichert:** Zugangsdaten deines Anbieters, Favoriten, Verlauf, Wiedergabepositionen,
 Programmführer, Downloads und Aufnahmen. Die Daten liegen im privaten Bereich der App, sind von der
 Cloud-Sicherung ausgenommen und verschwinden mit der Deinstallation.
+
+**Sicherung als Datei:** Nur wenn du sie anlegst. Sie enthält Anbieter mit Zugangsdaten, Favoriten, Verlauf und
+Einstellungen, verschlüsselt mit deinem Passwort, und liegt dort, wo du sie speicherst. Sie bleibt auch nach der
+Deinstallation bestehen, bis du sie löschst.
 
 **Windows:** Die Daten liegen unter `%LOCALAPPDATA%\Klar TV`. Zugangsdaten, Favoriten und Verlauf sind mit deinem
 Windows-Konto verschlüsselt. Aufnahmen und Downloads liegen unter `Videos\Klar TV`. Beide Ordner bleiben beim
@@ -29,14 +33,18 @@ Deinstallieren erhalten, wenn du nichts anderes wählst.
 - **Abgleich zwischen eigenen Geräten:** Nur wenn du ihn startest. Die beiden Geräte verbinden sich direkt im
   eigenen WLAN, verschlüsselt mit dem Schlüssel aus dem QR-Code. Dabei werden Anbieter mit Zugangsdaten,
   Favoriten, Verlauf und Einstellungen übertragen. Kein Server dazwischen.
+- **Sprachsuche:** Nur wenn du auf das Mikrofon tippst. Dann öffnet sich die Spracherkennung deines Geräts (meist
+  von Google); sie nimmt auf und kann die Aufnahme an ihren Hersteller senden. Klar TV selbst hat keinen Zugriff auf
+  das Mikrofon und bekommt nur den erkannten Text.
 - **Netzwerkfreigabe (SMB) und Klar TV Server:** nur zu den Adressen, die du selbst einträgst.
 
 **Berechtigungen:** Benachrichtigungen (Downloads und Aufnahmen), Vordergrunddienst (Downloads und Aufnahmen
-laufen bei geschlossener App weiter), genaue Wecker (geplante Aufnahmen), Start nach Neustart (geplante Aufnahmen
+laufen bei geschlossener App weiter, „Nur Ton“ bei ausgeschaltetem Bildschirm), genaue Wecker (geplante Aufnahmen), Start nach Neustart (geplante Aufnahmen
 neu stellen und, falls eingeschaltet, Klar TV starten), über anderen Apps einblenden (nur für den Autostart beim
 Einschalten, nur wenn du ihn einschaltest), Kamera (nur zum Scannen des QR-Codes beim Abgleich; Bilder werden
 weder gespeichert noch gesendet), lokales Netzwerk (Server im eigenen Netz), Startbildschirm des Fernsehers
-(„Weiterschauen“ und Lieblingssender; gesperrte Inhalte erscheinen dort nicht). Auf Dateien greift die App nur in
+(„Weiterschauen“ und Lieblingssender; gesperrte Inhalte erscheinen dort nicht). Das Widget auf dem Handy zeigt
+Lieblingssender und die laufende Sendung, ebenfalls ohne gesperrte Inhalte. Auf Dateien greift die App nur in
 Ordnern zu, die du selbst auswählst.
 
 **Löschen:** Einzelne Anbieter lassen sich in den Einstellungen mit Favoriten und Verlauf entfernen. Wer die App

@@ -161,6 +161,14 @@ fun publishHomeRows(
 
 fun hasHomeRows(@Suppress("UNUSED_PARAMETER") context: AppContext): Boolean = false
 
+/** Widgets gibt es nur auf dem Handy. */
+fun wantsWidget(@Suppress("UNUSED_PARAMETER") context: AppContext): Boolean = false
+
+fun widgetPlaced(@Suppress("UNUSED_PARAMETER") context: AppContext): Boolean = false
+
+@Suppress("UNUSED_PARAMETER")
+fun publishWidget(context: AppContext, data: io.github.phillhf.iptv.data.WidgetData?) = Unit
+
 /** Beim Einschalten starten gibt es nur auf Android-Geräten. */
 fun canAutostart(@Suppress("UNUSED_PARAMETER") context: AppContext): Boolean = false
 

@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Klar TV</string>
+    <!-- Nur für die Widget-Auswahl von Android; alle anderen Texte liegen in assets/lang -->
+    <string name="widget_name">Klar TV – Lieblingssender</string>
+    <string name="widget_description">Deine Lieblingssender und was dort gerade läuft</string>
 </resources>

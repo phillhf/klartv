@@ -278,6 +278,11 @@ fun SettingsScreen(vm: AppViewModel) {
             FlowButtons { Action(Icons.Filled.QrCode, t("Geräte abgleichen")) { vm.openSync() } }
         }
 
+        Section(t("Sicherung")) {
+            Dim(t("Anbieter, Favoriten, Verlauf und Einstellungen in eine verschlüsselte Datei speichern, etwa vor einem Gerätewechsel oder bevor du die App neu installierst. Aufnahmen und Downloads sind nicht dabei."))
+            BackupButtons(vm)
+        }
+
         Section(t("Sender und Gruppen")) {
             Dim(
                 if (mouseDriven) {
@@ -306,7 +311,12 @@ fun SettingsScreen(vm: AppViewModel) {
                     if (vm.unlocked) Action(null, t("Jetzt sperren")) { vm.lockNow() } else Action(null, t("Entsperren")) { vm.requirePin {} }
                     Action(null, t("Kategorien wählen")) { vm.requirePin { editLocks = true } }
                     Action(null, t("PIN ändern")) { vm.requirePin { newPin = true } }
-                    Action(null, t("PIN entfernen")) { vm.requirePin { AppSettings.clearPin() } }
+                    Action(null, t("PIN entfernen")) {
+                        vm.requirePin {
+                            AppSettings.clearPin()
+                            vm.pinChanged()
+                        }
+                    }
                 }
                 Dim(
                     if (mouseDriven) {
@@ -387,6 +397,7 @@ fun SettingsScreen(vm: AppViewModel) {
                 t("Mindestens vier Ziffern.")
             } else {
                 AppSettings.setPin(pin)
+                vm.pinChanged()
                 newPin = false
                 null
             }

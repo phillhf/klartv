@@ -1,6 +1,9 @@
 package io.github.phillhf.iptv.player
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.Color
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
@@ -8,6 +11,7 @@ import android.media.AudioManager
 import android.net.Uri
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.content.ContextCompat
 import io.github.phillhf.iptv.PlayItem
 import io.github.phillhf.iptv.data.AppSettings
 import io.github.phillhf.iptv.data.Http
@@ -53,7 +57,13 @@ class VlcEngine(context: Context) : Engine {
         }
         .build()
 
+    /** Kopfhörer abgezogen: anhalten statt laut weiterspielen. ExoPlayer macht das von selbst. */
+    private val unplugged = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = pause()
+    }
+
     init {
+        ContextCompat.registerReceiver(app, unplugged, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY), ContextCompat.RECEIVER_NOT_EXPORTED)
         player.attachViews(layout, null, true, false)
         player.setEventListener { e ->
             if (released) return@setEventListener
@@ -63,6 +73,8 @@ class VlcEngine(context: Context) : Engine {
                     playing = true
                     // VLC vergisst den Versatz bei jedem neuen Medium
                     player.setAudioDelay(audioDelayMs * 1000L)
+                    // … und auch, dass kein Bild gewünscht ist
+                    if (!video) player.setVideoTrackEnabled(false)
                     listener?.onBuffering(false)
                     listener?.onPlaying(true)
                     if (!reportedReady) {
@@ -185,7 +197,25 @@ class VlcEngine(context: Context) : Engine {
         player.setAudioDelay(ms * 1000L)
     }
 
+    private var video = true
+    private var scale = ScaleMode.FIT
+
+    override fun setVideo(on: Boolean) {
+        if (on == video) return
+        video = on
+        if (on) {
+            player.attachViews(layout, null, true, false)
+            player.setVideoTrackEnabled(true)
+            setScale(scale)
+        } else {
+            player.setVideoTrackEnabled(false)
+            player.detachViews()
+        }
+    }
+
     override fun setScale(mode: ScaleMode) {
+        scale = mode
+        if (!video) return
         player.videoScale = when (mode) {
             ScaleMode.FIT -> MediaPlayer.ScaleType.SURFACE_BEST_FIT
             ScaleMode.ZOOM -> MediaPlayer.ScaleType.SURFACE_FIT_SCREEN
@@ -216,6 +246,7 @@ class VlcEngine(context: Context) : Engine {
         released = true
         listener = null
         player.setEventListener(null)
+        runCatching { app.unregisterReceiver(unplugged) }
         player.detachViews()
         audioManager.abandonAudioFocusRequest(focus)
         // stop() wartet auf das Netz und würde die Oberfläche einfrieren

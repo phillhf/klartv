@@ -41,6 +41,11 @@ Einrichtung, Befehle, Größe für Proxmox und Cloudflare-Tunnel: [server/README
 - **Nach Genre ordnen (Einstellung):** Filme und Serien statt nach den Kategorien des Anbieters (oft nach Streamingdienst) nach Genre, vorne die eigenen Vorschläge. Genres kommen aus den Angaben des Anbieters oder aus Kategorienamen wie „Action“ oder „Horrorfilme“
 - **Ohne Internet:** Die zuletzt geladenen Listen bleiben auf dem Gerät gespeichert; Favoriten, Verlauf und die Mediathek mit Heruntergeladenem funktionieren weiter. Ist das Netz zurück, lädt die App nach einigen Minuten oder per Knopf „Erneut versuchen“ frisch nach
 - **Datenvolumen sparen im Mobilfunk (Android, Einstellung):** Rückfrage vor 4K-Titeln; Sender, die es mehrfach gibt (SD, HD, 4K), laufen in der kleinsten Fassung. Im WLAN ändert sich nichts
+- **Nur Ton (Handy und Tablet):** Nachrichten, Sport oder Musik laufen bei ausgeschaltetem Bildschirm oder hinter einer anderen App weiter
+- **Steuerung von außen (Android):** Kopfhörertasten, Sperrbildschirm und Benachrichtigung für Pause, Weiter und Zurück; Kopfhörer abgezogen heißt Pause
+- **Widget und Schnellzugriff (Handy und Tablet):** Lieblingssender mit laufender Sendung auf dem Startbildschirm; App-Symbol lange drücken für letzten Sender, Favoriten und Suche
+- **Sprachsuche** auf Android-Geräten mit Spracherkennung, auch per Fernbedienung am Fernseher
+- **Sicherung als Datei:** Anbieter, Favoriten, Verlauf und Einstellungen mit Passwort verschlüsselt speichern und zurückholen (Android, Windows, Linux)
 - **Kindersicherung** mit PIN, sortierbare Favoriten, Suche über alles
 - **Profile** für mehrere Personen: eigene Favoriten, eigener Verlauf, Weiterschauen, Gesehen-Haken und Erinnerungen
 - **Updates** unter Windows: Die App fragt bei einer neuen Version, der Server aktualisiert sich nachts selbst; installiert wird nur, was mit dem Release-Schlüssel signiert ist

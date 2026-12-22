@@ -41,6 +41,7 @@ import io.github.phillhf.iptv.platform.openPrefs
 import io.github.phillhf.iptv.player.ScaleMode
 import io.github.phillhf.iptv.player.VlcPlayer
 import io.github.phillhf.iptv.player.VlcVideo
+import io.github.phillhf.iptv.data.readLimited
 import io.github.phillhf.iptv.t
 import io.github.phillhf.iptv.toPlayItem
 import kotlinx.coroutines.Dispatchers
@@ -150,6 +151,35 @@ fun rememberNotificationPermission(): () -> Unit = {}
 /** Gegenstück zu Android: Am PC gibt es dazu nichts einzustellen. */
 @Composable
 fun NotificationSettingHint() = Unit
+
+/** Speicherort wählen; [onResult] bekommt eine Funktion zum Schreiben oder null bei Abbruch. */
+@Composable
+fun rememberSaveFile(onResult: (((ByteArray) -> Unit)?) -> Unit): (String) -> Boolean = { name ->
+    val chooser = javax.swing.JFileChooser().apply { selectedFile = File(currentDirectory, name) }
+    var file = if (chooser.showSaveDialog(null) == javax.swing.JFileChooser.APPROVE_OPTION) chooser.selectedFile else null
+    if (file != null && file.exists()) {
+        val replace = javax.swing.JOptionPane.showConfirmDialog(
+            null, t("„%1“ gibt es schon. Ersetzen?", file.name), "Klar TV", javax.swing.JOptionPane.YES_NO_OPTION,
+        )
+        if (replace != javax.swing.JOptionPane.YES_OPTION) file = null
+    }
+    val target = file
+    onResult(target?.let { f -> { data -> f.writeBytes(data) } })
+    true
+}
+
+@Composable
+fun rememberOpenFile(onResult: ((() -> ByteArray)?) -> Unit): () -> Boolean = {
+    val chooser = javax.swing.JFileChooser()
+    val file = if (chooser.showOpenDialog(null) == javax.swing.JFileChooser.APPROVE_OPTION) chooser.selectedFile else null
+    onResult(file?.let { f -> { f.inputStream().use { it.readLimited(io.github.phillhf.iptv.sync.MAX_DATA) } } })
+    true
+}
+
+/** Am PC gibt es keine Spracherkennung, die eine App einfach aufrufen könnte. */
+@Suppress("UNUSED_PARAMETER")
+@Composable
+fun rememberVoiceSearch(onText: (String) -> Unit): (() -> Unit)? = null
 
 fun openExactAlarmSettings(@Suppress("UNUSED_PARAMETER") context: AppContext) = Unit
 

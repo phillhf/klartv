@@ -18,6 +18,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.lifecycle.AndroidViewModel
 import io.github.phillhf.iptv.BuildConfig
+import io.github.phillhf.iptv.ChannelWidget
 import io.github.phillhf.iptv.LocalNetworkPermission
 import io.github.phillhf.iptv.PlayerActivity
 import io.github.phillhf.iptv.R
@@ -26,6 +27,7 @@ import io.github.phillhf.iptv.TvHome
 import io.github.phillhf.iptv.data.ContinueEntry
 import io.github.phillhf.iptv.data.Reminder
 import io.github.phillhf.iptv.data.Stream
+import io.github.phillhf.iptv.data.WidgetData
 import java.io.InputStream
 
 // Was der gemeinsame Code vom System braucht. Das Gegenstück für Windows liegt in desktop/.
@@ -82,6 +84,14 @@ fun publishHomeRows(context: AppContext, account: String?, continueList: List<Co
 
 /** Gibt es Startbildschirm-Reihen auf diesem Gerät? */
 fun hasHomeRows(context: AppContext): Boolean = TvHome.available(context)
+
+/** Widget mit den Lieblingssendern: überall außer am Fernseher, der hat eigene Reihen. */
+fun wantsWidget(context: AppContext): Boolean = !isTv(context)
+
+/** Liegt das Widget gerade auf dem Startbildschirm? */
+fun widgetPlaced(context: AppContext): Boolean = ChannelWidget.placed(context)
+
+fun publishWidget(context: AppContext, data: WidgetData?) = ChannelWidget.publish(context, data)
 
 /** Kann die App beim Einschalten des Geräts von selbst starten? */
 fun canAutostart(@Suppress("UNUSED_PARAMETER") context: AppContext): Boolean = true

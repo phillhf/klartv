@@ -43,6 +43,10 @@ class PlayerUi {
     var digits by mutableStateOf("")
     var inPip by mutableStateOf(false)
     var canPip by mutableStateOf(false)
+
+    /** Nur Ton: kein Bild, läuft bei ausgeschaltetem Bildschirm weiter (Handy und Tablet). */
+    var audioOnly by mutableStateOf(false)
+    var canAudioOnly by mutableStateOf(false)
     var canStartOver by mutableStateOf(false)
     var sleepAt by mutableLongStateOf(0L)
     var audio by mutableStateOf<List<Track>>(emptyList())
@@ -100,6 +104,9 @@ interface PlayerActions {
     fun showControls(visible: Boolean)
     fun touchSeek(forward: Boolean)
     fun close()
+
+    /** Nur Handy und Tablet. */
+    fun audioOnly(on: Boolean) {}
 
     /** Nur Windows. */
     fun volume(value: Float) {}
