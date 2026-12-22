@@ -168,6 +168,7 @@ Versionsnummern: GitHub Actions zählt sie bei jedem Release-Lauf hoch, die Auto
 
 ## 7. Nach der Freigabe
 
-- Neue Version: `versionName` in `app/build.gradle.kts` erhöhen, Release-Workflow starten und die beiden
-  `.aab` in die jeweiligen Tracks hochladen.
+- Neue Version: `versionName` in `app/build.gradle.kts` erhöhen, `store/whatsnew/` neu schreiben, Release-Workflow
+  starten. Er lädt beide `.aab` selbst hoch, sobald [docs/PLAY-AUTOMATISCH.md](../docs/PLAY-AUTOMATISCH.md) eingerichtet
+  ist, sonst von Hand.
 - Google ändert die Regeln laufend. Die Console zeigt unter „Richtlinienstatus“, wenn etwas fehlt.

@@ -7,6 +7,12 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -67,6 +73,7 @@ fun PlayerOverlay(item: PlayItem?, epg: List<EpgEntry>, visible: Boolean, messag
                 Modifier
                     .fillMaxWidth()
                     .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.75f), Color.Black.copy(alpha = 0.92f))))
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
                     .padding(start = 40.dp, end = 40.dp, top = 48.dp, bottom = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -110,6 +117,7 @@ fun PlayerOverlay(item: PlayItem?, epg: List<EpgEntry>, visible: Boolean, messag
             Box(
                 Modifier
                     .align(Alignment.TopCenter)
+                    .safeDrawingPadding()
                     .padding(28.dp)
                     .widthIn(max = 640.dp)
                     .clip(RoundedCornerShape(12.dp))

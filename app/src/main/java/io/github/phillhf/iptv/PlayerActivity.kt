@@ -115,10 +115,7 @@ class PlayerActivity : ComponentActivity(), PlayerActions, Engine.Listener {
         ui.canPip = packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE) &&
             !packageManager.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        // Auf dem Handy quer, auch wenn die automatische Drehung aus ist
-        if (resources.configuration.smallestScreenWidthDp < 600 && !packageManager.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)) {
-            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-        }
+        orient(resources.configuration)
 
         root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
         val overlay = ComposeView(this).apply {
@@ -706,6 +703,21 @@ class PlayerActivity : ComponentActivity(), PlayerActions, Engine.Listener {
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
         if (Build.VERSION.SDK_INT < 31 && ui.playing && !isTv(this)) pip()
+    }
+
+    /**
+     * Auf dem Handy quer, auch wenn die automatische Drehung aus ist. Große Displays bleiben frei drehbar, auch wenn
+     * ein Foldable erst während der Wiedergabe aufgeklappt wird.
+     */
+    private fun orient(config: Configuration) {
+        if (isInMultiWindowMode || packageManager.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)) return
+        val wanted = if (config.smallestScreenWidthDp < 600) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        if (requestedOrientation != wanted) requestedOrientation = wanted
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        orient(newConfig)
     }
 
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {

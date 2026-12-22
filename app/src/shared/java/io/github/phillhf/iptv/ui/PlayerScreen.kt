@@ -13,14 +13,20 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -123,7 +129,7 @@ fun PlayerScreen(ui: PlayerUi, actions: PlayerActions) {
             PlayerOverlay(ui.item, ui.epg, ui.info && !ui.controls && ui.panel == null, ui.message)
             ui.diagnostics?.let { lines ->
                 Column(
-                    Modifier.align(Alignment.TopStart).padding(16.dp).clip(CardShape).background(Color.Black.copy(alpha = 0.7f))
+                    Modifier.align(Alignment.TopStart).safeDrawingPadding().padding(16.dp).clip(CardShape).background(Color.Black.copy(alpha = 0.7f))
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                 ) {
                     lines.forEach { Text(it, style = MaterialTheme.typography.labelMedium, fontFamily = FontFamily.Monospace) }
@@ -132,7 +138,7 @@ fun PlayerScreen(ui: PlayerUi, actions: PlayerActions) {
             if (ui.buffering) CircularProgressIndicator(Modifier.align(Alignment.Center), color = Klar.Accent)
             if (ui.digits.isNotEmpty()) {
                 Box(
-                    Modifier.align(Alignment.TopEnd).padding(32.dp).clip(CardShape).background(Color.Black.copy(alpha = 0.75f))
+                    Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(32.dp).clip(CardShape).background(Color.Black.copy(alpha = 0.75f))
                         .padding(horizontal = 24.dp, vertical = 12.dp),
                 ) { Text(ui.digits, style = MaterialTheme.typography.displaySmall) }
             }
@@ -149,7 +155,7 @@ private fun Controls(ui: PlayerUi, actions: PlayerActions) {
     val seek = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { if (ui.seeking) seek.requestFocus() else play.requestFocus() } }
     val (now, next) = currentAndNext(ui.epg)
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.75f), 0.3f to Color.Transparent, 0.55f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.9f)))) {
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.75f), 0.3f to Color.Transparent, 0.55f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.9f))).safeDrawingPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             RoundButton(Icons.AutoMirrored.Filled.ArrowBack, t("Zurück")) { actions.close() }
             Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
@@ -422,7 +428,8 @@ private fun SidePanel(title: String, choices: List<Choice>, empty: String) {
     Box(Modifier.fillMaxSize()) {
         Column(
             Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(360.dp).widthIn(max = 420.dp)
-                .background(Klar.Bg.copy(alpha = 0.95f)).pointerInput(Unit) { detectTapGestures { } }.padding(vertical = 24.dp),
+                .background(Klar.Bg.copy(alpha = 0.95f)).pointerInput(Unit) { detectTapGestures { } }
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End + WindowInsetsSides.Vertical)).padding(vertical = 24.dp),
         ) {
             Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 24.dp, bottom = 12.dp))
             if (choices.isEmpty()) {

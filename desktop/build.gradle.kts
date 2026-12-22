@@ -24,7 +24,7 @@ kotlin {
     // Tests ohne Android laufen auch hier
     sourceSets.test {
         kotlin.srcDir("../app/src/test/java")
-        kotlin.exclude("**/FakeImages.kt", "**/FocusTest.kt", "**/ScreenshotTest.kt", "**/OfflineTest.kt", "**/MobileDataTest.kt")
+        kotlin.exclude("**/FakeImages.kt", "**/FocusTest.kt", "**/ScreenshotTest.kt", "**/OfflineTest.kt", "**/MobileDataTest.kt", "**/PlayerWindowTest.kt")
     }
     compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21 }
 }

@@ -130,6 +130,18 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
 
+      # Google nimmt höchstens 500 Zeichen je Sprache. Lieber hier abbrechen als nach dem Veröffentlichen.
+      - name: Versionshinweise für den Play Store prüfen
+        run: |
+          python3 - <<'PY'
+          import pathlib, sys
+          for lang in ("de-DE", "en-US"):
+              text = pathlib.Path(f"store/whatsnew/whatsnew-{lang}").read_text(encoding="utf-8").strip()
+              print(lang, len(text))
+              if not 0 < len(text) <= 500:
+                  sys.exit(f"::error::store/whatsnew/whatsnew-{lang}: 1 bis 500 Zeichen, sind {len(text)}")
+          PY
+
       - name: Tests
         run: ./gradlew testMobileDebugUnitTest
 
@@ -224,3 +236,55 @@ jobs:
           cp "$RUNNER_TEMP"/windows/*.sig "$RUNNER_TEMP"/windows/*.vsig .
           sed "s/@V@/$VERSION/g" .github/release-notes.md > "$RUNNER_TEMP/notes.md"
           gh release create "v$VERSION" --target "$GITHUB_SHA" --title "Klar TV $VERSION" --generate-notes --notes-file "$RUNNER_TEMP/notes.md" KlarTV-"$VERSION"*.aab KlarTV-"$VERSION"*.apk KlarTV-"$VERSION"*.exe KlarTV-"$VERSION"*.exe.sig KlarTV-"$VERSION"*.exe.vsig KlarTV-"$VERSION"-Linux.deb KlarTV-"$VERSION"-Linux.deb.sig KlarTV-"$VERSION"-Linux.deb.vsig KlarTV-"$VERSION"-Linux-Server-*.deb KlarTV-"$VERSION"-Linux-Server-*.deb.sig KlarTV-"$VERSION"-Linux-Server-*.deb.vsig
+
+  # Direkt in den Play Store, siehe docs/PLAY-AUTOMATISCH.md. Eigener Job ohne Zugriff auf den Signaturschlüssel.
+  # Anmeldung ohne Schlüsseldatei: GitHub weist sich bei Google aus, Google gibt dem Dienstkonto für diesen einen
+  # Lauf Zugriff. Fehlen die Variablen, entfällt der Job und das Release liegt wie bisher nur auf GitHub.
+  play:
+    needs: release
+    if: github.ref == 'refs/heads/main' && vars.GCP_WIF_PROVIDER != '' && vars.GCP_SERVICE_ACCOUNT != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: App-Bundles aus dem Release holen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          gh release download "v$VERSION" --pattern '*.aab' --dir bundles
+          mv "bundles/KlarTV-$VERSION-NUR-PLAY-STORE.aab" bundles/mobile.aab
+          mv "bundles/KlarTV-$VERSION-NUR-PLAY-STORE-Auto.aab" bundles/car.aab
+
+      - name: Bei Google anmelden
+        id: google
+        uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      # Track: Variable PLAY_TRACK, ohne sie der geschlossene Test. Nach der Freigabe der Produktion: production
+      - name: Handy, Tablet und TV hochladen
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1
+        with:
+          serviceAccountJson: ${{ steps.google.outputs.credentials_file_path }}
+          packageName: io.github.phillhf.iptv
+          releaseFiles: bundles/mobile.aab
+          tracks: ${{ vars.PLAY_TRACK || 'alpha' }}
+          status: completed
+          whatsNewDirectory: store/whatsnew
+
+      # Eigener Track für Autos. Klemmt es hier, ist die Fassung für Handy und TV trotzdem schon draußen.
+      - name: Auto hochladen
+        continue-on-error: true
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1
+        with:
+          serviceAccountJson: ${{ steps.google.outputs.credentials_file_path }}
+          packageName: io.github.phillhf.iptv
+          releaseFiles: bundles/car.aab
+          tracks: ${{ vars.PLAY_TRACK_CAR || 'automotive:internal' }}
+          status: completed
+          whatsNewDirectory: store/whatsnew
