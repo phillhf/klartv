@@ -210,10 +210,6 @@ class ExoEngine(context: Context) : Engine {
         }
     }
 
-    override fun setVideo(on: Boolean) {
-        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, !on).build()
-    }
-
     override fun stats(): PlaybackStats {
         val counters = player.videoDecoderCounters
         counters?.ensureUpdated()

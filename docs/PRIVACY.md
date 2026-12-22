@@ -39,7 +39,7 @@ you choose otherwise.
 - **Network share (SMB) and Klar TV Server:** only to the addresses you enter yourself.
 
 **Permissions:** notifications (downloads and recordings), foreground service (downloads and recordings continue
-when the app is closed, “Audio only” continues with the screen off), exact alarms (scheduled recordings), start after reboot (to set scheduled recordings again
+when the app is closed), exact alarms (scheduled recordings), start after reboot (to set scheduled recordings again
 and, if enabled, to start Klar TV), display over other apps (only for starting on power-up, only if you enable it),
 camera (only to scan the QR code for sync; images are neither stored nor sent), local network (servers on your own
 network), TV home screen ("Continue watching" and favorite channels; locked content never appears there). The phone widget shows favorite

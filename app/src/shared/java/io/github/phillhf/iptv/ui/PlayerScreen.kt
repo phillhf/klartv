@@ -92,10 +92,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.material.icons.filled.Headphones
-import androidx.compose.material.icons.filled.Tv
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.phillhf.iptv.AUDIO_DELAY_STEP
@@ -129,7 +126,6 @@ fun PlayerScreen(ui: PlayerUi, actions: PlayerActions) {
                 )
             },
         ) {
-            if (ui.audioOnly) AudioOnlyScreen(ui, actions)
             PlayerOverlay(ui.item, ui.epg, ui.info && !ui.controls && ui.panel == null, ui.message)
             ui.diagnostics?.let { lines ->
                 Column(
@@ -173,28 +169,6 @@ private fun SkipButton(modifier: Modifier, onClick: () -> Unit) {
         val tint = if (focused) Klar.OnAccent else Color.Black
         Icon(Icons.Filled.SkipNext, contentDescription = null, tint = tint)
         Text(t("Intro überspringen"), color = tint, style = MaterialTheme.typography.labelLarge)
-    }
-}
-
-/** Statt des Bildes: was läuft und wie das Bild zurückkommt. */
-@Composable
-private fun AudioOnlyScreen(ui: PlayerUi, actions: PlayerActions) {
-    val item = ui.item ?: return
-    Box(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding().padding(24.dp), contentAlignment = Alignment.Center) {
-        if (ui.controls) return@Box
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(Icons.Filled.Headphones, contentDescription = null, tint = Klar.Accent, modifier = Modifier.size(56.dp))
-            Text(item.title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            (currentAndNext(ui.epg).first?.title ?: item.subtitle)?.let {
-                Text(it, color = Color.White.copy(alpha = 0.75f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            Text(
-                t("Nur Ton: Du kannst den Bildschirm ausschalten oder eine andere App öffnen. Zurück geht es über die Benachrichtigung."),
-                style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.75f),
-                textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = 460.dp),
-            )
-            LabelButton(Icons.Filled.Tv, t("Bild einschalten")) { actions.audioOnly(false) }
-        }
     }
 }
 
@@ -263,15 +237,6 @@ private fun Controls(ui: PlayerUi, actions: PlayerActions) {
                         }
                     }
                     item { LabelButton(Icons.Filled.Audiotrack, t("Ton")) { actions.openPanel(PlayerPanel.AUDIO) } }
-                    if (ui.canAudioOnly) {
-                        item {
-                            if (ui.audioOnly) {
-                                LabelButton(Icons.Filled.Tv, t("Bild einschalten")) { actions.audioOnly(false) }
-                            } else {
-                                LabelButton(Icons.Filled.Headphones, t("Nur Ton")) { actions.audioOnly(true) }
-                            }
-                        }
-                    }
                     item { LabelButton(Icons.Filled.Subtitles, t("Untertitel")) { actions.openPanel(PlayerPanel.SUBTITLES) } }
                     if (!item.live) item { LabelButton(Icons.Filled.Speed, "${ui.speed}×") { actions.openPanel(PlayerPanel.SPEED) } }
                     item { LabelButton(Icons.Filled.AspectRatio, t("Bildformat")) { actions.openPanel(PlayerPanel.SCALE) } }

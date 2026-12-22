@@ -290,13 +290,6 @@ class ScreenshotTest {
 
     @Test
     @Config(qualifiers = PHONE)
-    fun phone_7b_player_nur_ton() = player("phone_7b_player_nur_ton") {
-        canAudioOnly = true
-        audioOnly = true
-    }
-
-    @Test
-    @Config(qualifiers = PHONE)
     fun phone_1_start() = shoot("phone_1_start")
 
     @Test

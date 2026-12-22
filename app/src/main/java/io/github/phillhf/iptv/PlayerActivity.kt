@@ -1,6 +1,5 @@
 package io.github.phillhf.iptv
 
-import android.app.Notification
 import android.app.PictureInPictureParams
 import android.content.Intent
 import android.content.pm.ActivityInfo
@@ -46,7 +45,6 @@ import io.github.phillhf.iptv.player.ExoEngine
 import io.github.phillhf.iptv.player.MemoryStats
 import io.github.phillhf.iptv.player.IntroSkipper
 import io.github.phillhf.iptv.player.PlaybackHealth
-import io.github.phillhf.iptv.player.PlaybackService
 import io.github.phillhf.iptv.player.Remote
 import io.github.phillhf.iptv.player.ScaleMode
 import io.github.phillhf.iptv.player.VlcEngine
@@ -61,7 +59,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class PlayerActivity : ComponentActivity(), PlayerActions, Engine.Listener, Remote.Control, PlaybackService.Host {
+class PlayerActivity : ComponentActivity(), PlayerActions, Engine.Listener, Remote.Control {
     override val ui = PlayerUi()
     private var engine: Engine? = null
     private lateinit var root: FrameLayout
@@ -84,16 +82,11 @@ class PlayerActivity : ComponentActivity(), PlayerActions, Engine.Listener, Remo
         }
     }
 
-    /** Kopfhörertasten, Sperrbildschirm und Benachrichtigung; im Auto nie, dort darf beim Fahren nichts starten. */
+    /** Kopfhörertasten und Knöpfe im Bild-in-Bild-Fenster; im Auto nie, dort darf beim Fahren nichts starten. */
     private var remote: Remote? = null
     private var artJob: Job? = null
 
-    /** „Nur Ton“ läuft gerade, ohne dass der Player zu sehen ist. */
-    private var background = false
     private var pipRatio: Rational? = null
-
-    /** Im Hintergrund lange angehalten: aufräumen, statt ewig in der Benachrichtigung zu stehen. */
-    private val abandon = Runnable { if (background && !ui.playing) finish() }
 
     /** In AUTO gemerkt: dieser Eintrag braucht VLC. */
     private var forced: EngineChoice? = null
@@ -143,7 +136,6 @@ class PlayerActivity : ComponentActivity(), PlayerActions, Engine.Listener, Remo
         ui.index = (savedInstanceState?.getInt("index") ?: PlaybackQueue.startIndex).coerceIn(all.indices)
         ui.canPip = packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE) &&
             !packageManager.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)
-        ui.canAudioOnly = !isTv(this) && !isCar
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         orient(resources.configuration)
 
@@ -177,12 +169,11 @@ class PlayerActivity : ComponentActivity(), PlayerActions, Engine.Listener, Remo
     /** Der Player war noch offen, z. B. klein als Bild-in-Bild: neuen Eintrag übernehmen. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        // Aus der Benachrichtigung zurück: Es läuft ja schon
+        // Über die Mediensteuerung zurück: Es läuft ja schon
         if (intent.action == RETURN) return
         val all = PlaybackQueue.items
         if (all.isEmpty() || !::root.isInitialized) return
         savePosition()
-        audioOnly(false)
         wasReady = false
         forced = null
         retries = 0
@@ -200,8 +191,6 @@ class PlayerActivity : ComponentActivity(), PlayerActions, Engine.Listener, Remo
 
     override fun onStart() {
         super.onStart()
-        background = false
-        handler.removeCallbacks(abandon)
         if (ui.items.isEmpty() || started) return
         started = true
         load(ui.index, resumeAt.takeIf { it > 0 })
@@ -218,11 +207,6 @@ class PlayerActivity : ComponentActivity(), PlayerActions, Engine.Listener, Remo
     override fun onStop() {
         super.onStop()
         savePosition()
-        if (ui.audioOnly && engine != null && !isFinishing && !isChangingConfigurations && PlaybackService.running) {
-            background = true
-            if (!ui.playing) handler.postDelayed(abandon, ABANDON_MS)
-            return
-        }
         shutdown()
         if (ui.inPip) finish()
     }
@@ -232,19 +216,9 @@ class PlayerActivity : ComponentActivity(), PlayerActions, Engine.Listener, Remo
         super.onDestroy()
     }
 
-    override fun finish() {
-        // Im Hintergrund kann Android mit dem Aufräumen warten; der Ton soll aber sofort weg sein
-        if (background) shutdown()
-        super.finish()
-    }
-
     private fun shutdown() {
         if (!started) return
         savePosition()
-        background = false
-        ui.audioOnly = false
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        PlaybackService.stop(this)
         remote?.release()
         remote = null
         artJob?.cancel()
@@ -285,7 +259,6 @@ class PlayerActivity : ComponentActivity(), PlayerActions, Engine.Listener, Remo
             val match = ViewGroup.LayoutParams.MATCH_PARENT
             root.addView(created.view, 0, FrameLayout.LayoutParams(match, match))
             created.setScale(ui.scale)
-            if (ui.audioOnly) created.setVideo(false)
             created.setSpeed(ui.speed)
             ui.engineName = created.name
         }
@@ -351,12 +324,10 @@ class PlayerActivity : ComponentActivity(), PlayerActions, Engine.Listener, Remo
             ui.buffering = false
             bump()
         }
-        handler.removeCallbacks(abandon)
-        if (background && !playing) handler.postDelayed(abandon, ABANDON_MS)
         updateRemote()
     }
 
-    // ---------- Fernsteuerung und „Nur Ton“ ----------
+    // ---------- Fernsteuerung ----------
 
     private val isCar: Boolean get() = packageManager.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)
 
@@ -377,10 +348,9 @@ class PlayerActivity : ComponentActivity(), PlayerActions, Engine.Listener, Remo
                 hasNext = ui.index < ui.items.lastIndex,
             ),
         )
-        if (ui.audioOnly) PlaybackService.update()
     }
 
-    /** Senderlogo oder Szenenbild für Sperrbildschirm und Benachrichtigung. */
+    /** Senderlogo oder Szenenbild für die Mediensteuerung. */
     private fun loadArt(item: PlayItem) {
         artJob?.cancel()
         remote?.art = null
@@ -393,23 +363,6 @@ class PlayerActivity : ComponentActivity(), PlayerActions, Engine.Listener, Remo
             if (ui.item?.key != item.key) return@launch
             remote?.art = bitmap
             updateRemote()
-        }
-    }
-
-    override fun audioOnly(on: Boolean) {
-        if (on == ui.audioOnly || (on && !ui.canAudioOnly)) return
-        ui.audioOnly = on
-        engine?.setVideo(!on)
-        // Ohne Bild darf der Bildschirm von selbst ausgehen
-        if (on) window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        applyPip()
-        AppLog.info(if (on) "Nur Ton an" else "Nur Ton aus")
-        if (on) {
-            updateRemote()
-            PlaybackService.start(this, this)
-            showControls(false)
-        } else {
-            PlaybackService.stop(this)
         }
     }
 
@@ -429,23 +382,6 @@ class PlayerActivity : ComponentActivity(), PlayerActions, Engine.Listener, Remo
     override fun seek(ms: Long) = seekTo(ms)
 
     override fun stop() = finish()
-
-    override val playing: Boolean get() = ui.playing
-
-    override fun notification(): Notification = remote!!.notification()
-
-    override fun command(action: String) {
-        when (action) {
-            PlaybackService.TOGGLE -> togglePlay()
-            PlaybackService.NEXT -> next()
-            PlaybackService.PREVIOUS -> previous()
-            PlaybackService.STOP -> finish()
-        }
-    }
-
-    override fun gone() {
-        if (background) finish()
-    }
 
     /** Fernseher: Anzeige auf eine passende Bildwiederholrate umschalten. */
     override fun onFrameRate(fps: Float) {
@@ -470,11 +406,11 @@ class PlayerActivity : ComponentActivity(), PlayerActions, Engine.Listener, Remo
         applyPip()
     }
 
-    /** Beim Verlassen von selbst klein weiterlaufen, aber nicht bei „Nur Ton“. */
+    /** Beim Verlassen von selbst klein weiterlaufen. */
     private fun applyPip() {
         val ratio = pipRatio ?: return
         val b = PictureInPictureParams.Builder().setAspectRatio(ratio)
-        if (Build.VERSION.SDK_INT >= 31) b.setAutoEnterEnabled(!isTv(this) && !ui.audioOnly)
+        if (Build.VERSION.SDK_INT >= 31) b.setAutoEnterEnabled(!isTv(this))
         runCatching { setPictureInPictureParams(b.build()) }
     }
 
@@ -879,7 +815,7 @@ class PlayerActivity : ComponentActivity(), PlayerActions, Engine.Listener, Remo
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        if (Build.VERSION.SDK_INT < 31 && ui.playing && !ui.audioOnly && !isTv(this)) pip()
+        if (Build.VERSION.SDK_INT < 31 && ui.playing && !isTv(this)) pip()
     }
 
     /**
@@ -940,6 +876,5 @@ class PlayerActivity : ComponentActivity(), PlayerActions, Engine.Listener, Remo
     companion object {
         /** Nur zurück zum laufenden Player, nichts neu laden. */
         const val RETURN = "io.github.phillhf.iptv.RETURN"
-        private const val ABANDON_MS = 10 * 60_000L
     }
 }

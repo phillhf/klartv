@@ -37,9 +37,6 @@ interface Engine {
     fun setAudioDelay(ms: Int)
     fun setScale(mode: ScaleMode)
 
-    /** false = nur Ton: Das Bild wird gar nicht erst entpackt. */
-    fun setVideo(on: Boolean)
-
     /** Werte für Selbstheilung und Diagnose. */
     fun stats(): PlaybackStats
     fun release()

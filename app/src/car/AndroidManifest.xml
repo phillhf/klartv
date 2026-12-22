@@ -4,11 +4,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Im Auto läuft nichts im Hintergrund weiter, auch kein Ton; Widgets gibt es dort nicht -->
-    <uses-permission
-        android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
-        tools:node="remove" />
-
     <uses-feature
         android:name="android.hardware.type.automotive"
         android:required="true" />
@@ -27,9 +22,7 @@
         <meta-data
             android:name="com.android.automotive"
             android:resource="@xml/automotive_app_desc" />
-        <service
-            android:name=".player.PlaybackService"
-            tools:node="remove" />
+        <!-- Widgets gibt es im Auto nicht -->
         <receiver
             android:name=".ChannelWidget"
             tools:node="remove" />

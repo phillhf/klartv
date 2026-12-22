@@ -1,12 +1,9 @@
 package io.github.phillhf.iptv
 
 import android.app.Application
-import android.app.NotificationManager
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
-import android.content.Intent
 import android.view.View
-import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -19,11 +16,8 @@ import io.github.phillhf.iptv.data.Library
 import io.github.phillhf.iptv.data.SourceType
 import io.github.phillhf.iptv.data.WidgetChannel
 import io.github.phillhf.iptv.data.WidgetData
-import io.github.phillhf.iptv.player.PlaybackService
-import io.github.phillhf.iptv.player.Remote
 import io.github.phillhf.iptv.sync.Backup
 import io.github.phillhf.iptv.sync.SyncData
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -38,7 +32,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** Widget, Schnellzugriff und Benachrichtigung von „Nur Ton“. */
+/** Widget und Schnellzugriff. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w400dp-h800dp-xhdpi")
@@ -51,9 +45,6 @@ class PhoneExtrasTest {
         AppSettings.language = "de"
         I18n.init(app)
     }
-
-    @After
-    fun stop() = PlaybackService.stop(app)
 
     private fun data(count: Int): WidgetData {
         val now = System.currentTimeMillis()
@@ -134,50 +125,5 @@ class PhoneExtrasTest {
         val manager = app.getSystemService(android.content.pm.ShortcutManager::class.java)
         assertEquals(setOf("Letzter Sender", "Favoriten", "Suche"), manager.dynamicShortcuts.map { it.shortLabel.toString() }.toSet())
         assertEquals(setOf("last", "favorites", "search"), manager.dynamicShortcuts.mapNotNull { it.intent?.getStringExtra(MainActivity.OPEN) }.toSet())
-    }
-
-    @Test
-    fun notificationControlsPlayback() {
-        val got = mutableListOf<String>()
-        val control = object : Remote.Control {
-            override fun play() = Unit
-            override fun pause() = Unit
-            override fun next() = Unit
-            override fun previous() = Unit
-            override fun seek(ms: Long) = Unit
-            override fun stop() = Unit
-        }
-        val remote = Remote(app, control)
-        remote.update(Remote.State("Tagesschau", "Das Erste", true, false, 0, 0, 1f, hasPrevious = false, hasNext = true))
-        val host = object : PlaybackService.Host {
-            override val playing = true
-            override fun notification() = remote.notification()
-            override fun command(action: String) { got += action }
-            override fun gone() { got += "gone" }
-        }
-        PlaybackService.start(app, host)
-        val c = Robolectric.buildService(PlaybackService::class.java, Intent()).create().startCommand(0, 1)
-        val n = shadowOf(c.get()).lastForegroundNotification
-        assertEquals("Tagesschau", n.extras.getCharSequence("android.title").toString())
-        assertEquals("ohne vorherigen Sender nur zwei Knöpfe", listOf("Pause", "Nächster"), n.actions.map { it.title.toString() })
-        assertNotNull(app.getSystemService(NotificationManager::class.java).getNotificationChannel(PlaybackService.CHANNEL))
-        c.withIntent(Intent(PlaybackService.NEXT)).startCommand(0, 2)
-        c.destroy()
-        assertEquals(listOf(PlaybackService.NEXT, "gone"), got)
-        remote.release()
-    }
-
-    @Test
-    fun audioOnlyLetsTheScreenSleep() {
-        PlaybackQueue.items = listOf(PlayItem("VOD:m1", "Sternenstaub", "http://127.0.0.1:9/x.mp4", live = false))
-        PlaybackQueue.startIndex = 0
-        val a = Robolectric.buildActivity(PlayerActivity::class.java).create().get()
-        fun keepsOn() = a.window.attributes.flags and WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON != 0
-        assertTrue(a.ui.canAudioOnly && keepsOn())
-        a.audioOnly(true)
-        assertTrue(a.ui.audioOnly)
-        assertFalse(keepsOn())
-        a.audioOnly(false)
-        assertTrue(keepsOn())
     }
 }

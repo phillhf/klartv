@@ -43,10 +43,6 @@ class PlayerUi {
     var digits by mutableStateOf("")
     var inPip by mutableStateOf(false)
     var canPip by mutableStateOf(false)
-
-    /** Nur Ton: kein Bild, läuft bei ausgeschaltetem Bildschirm weiter (Handy und Tablet). */
-    var audioOnly by mutableStateOf(false)
-    var canAudioOnly by mutableStateOf(false)
     var canStartOver by mutableStateOf(false)
 
     /** Läuft gerade das Intro: hierhin springt „Intro überspringen“. */
@@ -114,9 +110,6 @@ interface PlayerActions {
             seekTo(it)
         }
     }
-
-    /** Nur Handy und Tablet. */
-    fun audioOnly(on: Boolean) {}
 
     /** Nur Windows. */
     fun volume(value: Float) {}

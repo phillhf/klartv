@@ -42,7 +42,7 @@ Deinstallieren erhalten, wenn du nichts anderes wählst.
 - **Netzwerkfreigabe (SMB) und Klar TV Server:** nur zu den Adressen, die du selbst einträgst.
 
 **Berechtigungen:** Benachrichtigungen (Downloads und Aufnahmen), Vordergrunddienst (Downloads und Aufnahmen
-laufen bei geschlossener App weiter, „Nur Ton“ bei ausgeschaltetem Bildschirm), genaue Wecker (geplante Aufnahmen), Start nach Neustart (geplante Aufnahmen
+laufen bei geschlossener App weiter), genaue Wecker (geplante Aufnahmen), Start nach Neustart (geplante Aufnahmen
 neu stellen und, falls eingeschaltet, Klar TV starten), über anderen Apps einblenden (nur für den Autostart beim
 Einschalten, nur wenn du ihn einschaltest), Kamera (nur zum Scannen des QR-Codes beim Abgleich; Bilder werden
 weder gespeichert noch gesendet), lokales Netzwerk (Server im eigenen Netz), Startbildschirm des Fernsehers

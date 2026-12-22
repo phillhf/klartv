@@ -1,20 +1,16 @@
 package io.github.phillhf.iptv.player
 
-import android.app.Notification
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.drawable.Icon
 import android.media.MediaMetadata
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import io.github.phillhf.iptv.PlayerActivity
-import io.github.phillhf.iptv.R
-import io.github.phillhf.iptv.t
 
 /**
- * Meldet Android, was gerade läuft. Dadurch wirken Kopfhörertasten, Sperrbildschirm, Uhr und die Knöpfe im kleinen
+ * Meldet Android, was gerade läuft. Dadurch wirken Kopfhörertasten, Uhr und die Knöpfe im kleinen
  * Bild-in-Bild-Fenster. Unabhängig von der Engine, deshalb die Sitzung von Android selbst statt der von Media3.
  */
 class Remote(private val context: Context, private val control: Control) {
@@ -96,38 +92,6 @@ class Remote(private val context: Context, private val control: Control) {
                 .build(),
         )
     }
-
-    fun notification(): Notification {
-        val buttons = buildList {
-            if (state.hasPrevious) add(button(android.R.drawable.ic_media_previous, t("Vorheriger"), PlaybackService.PREVIOUS))
-            add(
-                if (state.playing) button(android.R.drawable.ic_media_pause, t("Pause"), PlaybackService.TOGGLE)
-                else button(android.R.drawable.ic_media_play, t("Abspielen"), PlaybackService.TOGGLE),
-            )
-            if (state.hasNext) add(button(android.R.drawable.ic_media_next, t("Nächster"), PlaybackService.NEXT))
-        }
-        return Notification.Builder(context, PlaybackService.CHANNEL)
-            .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(state.title)
-            .setContentText(state.subtitle)
-            .setLargeIcon(art)
-            .setContentIntent(back())
-            .setDeleteIntent(command(PlaybackService.STOP))
-            .setOngoing(state.playing)
-            .setShowWhen(false)
-            .setCategory(Notification.CATEGORY_TRANSPORT)
-            .setVisibility(Notification.VISIBILITY_PUBLIC)
-            .setActions(*buttons.toTypedArray())
-            .setStyle(Notification.MediaStyle().setMediaSession(session.sessionToken).setShowActionsInCompactView(*buttons.indices.toList().toIntArray()))
-            .build()
-    }
-
-    private fun button(icon: Int, label: String, action: String): Notification.Action =
-        Notification.Action.Builder(Icon.createWithResource(context, icon), label, command(action)).build()
-
-    private fun command(action: String): PendingIntent = PendingIntent.getService(
-        context, 0, Intent(context, PlaybackService::class.java).setAction(action), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-    )
 
     fun release() {
         session.isActive = false
