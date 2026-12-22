@@ -576,5 +576,10 @@
  "Markiere Sender in Klar TV mit dem Stern, dann stehen sie hier.": "Klar TV’de kanalları yıldızla işaretleyin, burada görünürler.",
  "Die Datei lässt sich nicht schreiben.": "Dosya yazılamıyor.",
  "Die Datei lässt sich nicht lesen.": "Dosya okunamıyor.",
- "Sender, Film oder Serie sagen": "Kanal, film veya dizi söyleyin"
+ "Sender, Film oder Serie sagen": "Kanal, film veya dizi söyleyin",
+ "Intro überspringen": "İntroyu atla",
+ "Intro bei Serien überspringen": "Dizilerde introyu atla",
+ "Knopf zeigen": "Düğmeyi göster",
+ "Intro übersprungen.": "İntro atlandı.",
+ "Wann das Intro läuft, steht in den freien Datenbanken TheIntroDB und IntroDB. Beim Abspielen oder Herunterladen einer Folge fragt die App dort mit Serie, Staffel, Folge und Länge nach. Klappt nur bei Folgen, die dort eingetragen sind.": "İntronun ne zaman oynadığını özgür veritabanları TheIntroDB ve IntroDB bilir. Bir bölüm oynatırken veya indirirken uygulama onlara dizi, sezon, bölüm ve süreyle sorar. Yalnızca orada kayıtlı bölümlerde çalışır."
 }

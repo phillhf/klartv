@@ -576,5 +576,10 @@
  "Markiere Sender in Klar TV mit dem Stern, dann stehen sie hier.": "Marquez des chaînes avec l’étoile dans Klar TV, elles apparaîtront ici.",
  "Die Datei lässt sich nicht schreiben.": "Impossible d’écrire le fichier.",
  "Die Datei lässt sich nicht lesen.": "Impossible de lire le fichier.",
- "Sender, Film oder Serie sagen": "Dites une chaîne, un film ou une série"
+ "Sender, Film oder Serie sagen": "Dites une chaîne, un film ou une série",
+ "Intro überspringen": "Passer l’intro",
+ "Intro bei Serien überspringen": "Passer l’intro des séries",
+ "Knopf zeigen": "Afficher le bouton",
+ "Intro übersprungen.": "Intro passée.",
+ "Wann das Intro läuft, steht in den freien Datenbanken TheIntroDB und IntroDB. Beim Abspielen oder Herunterladen einer Folge fragt die App dort mit Serie, Staffel, Folge und Länge nach. Klappt nur bei Folgen, die dort eingetragen sind.": "Les bases de données libres TheIntroDB et IntroDB savent quand passe l’intro. À la lecture ou au téléchargement d’un épisode, l’application les interroge avec la série, la saison, l’épisode et la durée. Ne fonctionne que pour les épisodes qui y figurent."
 }

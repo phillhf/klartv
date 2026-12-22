@@ -20,6 +20,7 @@ import io.github.phillhf.iptv.data.ContinueEntry
 import io.github.phillhf.iptv.data.Custom
 import io.github.phillhf.iptv.data.EpgDb
 import io.github.phillhf.iptv.data.EpgEntry
+import io.github.phillhf.iptv.data.EpisodeRef
 import io.github.phillhf.iptv.data.EpgImport
 import io.github.phillhf.iptv.data.Episode
 import io.github.phillhf.iptv.data.Http
@@ -57,6 +58,8 @@ import io.github.phillhf.iptv.platform.wantsWidget
 import io.github.phillhf.iptv.platform.widgetPlaced
 import io.github.phillhf.iptv.data.WidgetChannel
 import io.github.phillhf.iptv.data.WidgetData
+import io.github.phillhf.iptv.data.SkipMarks
+import io.github.phillhf.iptv.data.SkipIntro
 import io.github.phillhf.iptv.data.shifted
 import io.github.phillhf.iptv.platform.AppApplication
 import io.github.phillhf.iptv.platform.AppContext
@@ -1200,13 +1203,26 @@ class AppViewModel(private val app: AppApplication) : BaseViewModel(app) {
 
     fun downloadMovie(s: Stream) = Transfers.download(s.toPlayItem(vodInfos[s.key]?.backdrop ?: s.logo))
 
-    fun downloadEpisode(series: Stream, info: SeriesInfo?, e: Episode) = Transfers.download(episodeItem(series, info, e))
+    fun downloadEpisode(series: Stream, info: SeriesInfo?, e: Episode) {
+        val item = episodeItem(series, info, e)
+        Transfers.download(item)
+        // Intro-Zeiten gleich mitnehmen: Heruntergeladenes läuft oft ohne Internet
+        val ref = item.episode
+        if (ref == null || AppSettings.skipIntro == SkipIntro.OFF) return
+        viewModelScope.launch {
+            val marks = withContext(Dispatchers.IO) { SkipMarks.load(ref, 0) }
+            val x = Transfers.find(item.key, TransferType.DOWNLOAD)
+            if (marks.isNotEmpty() && x != null) Transfers.update(x.id) { it.copy(intro = marks) }
+        }
+    }
 
     fun playTransfer(context: AppContext, x: Transfer) {
         val lib = library ?: return
         val item = PlayItem(
             key = "FILE:${x.id}", title = x.title, subtitle = x.subtitle, url = Stores.playUrl(x.file),
             live = false, image = x.image, local = true,
+            episode = x.episode ?: if (x.type == TransferType.DOWNLOAD && x.key.startsWith("EP:")) SkipMarks.refFromTitle(x.title) else null,
+            intro = x.intro,
         )
         playItems(context, lib, listOf(item), 0)
     }
@@ -1481,6 +1497,7 @@ class AppViewModel(private val app: AppApplication) : BaseViewModel(app) {
         subtitle = e.title,
         recentKey = series.key,
         image = e.image ?: info?.backdrop ?: series.backdrop ?: series.logo,
+        episode = EpisodeRef(series.name, info?.year ?: series.year, info?.tmdbId, e.season, e.number),
     )
 
     /** Spielt weiter; bei Serien mit allen folgenden Folgen, damit es danach von selbst weitergeht. */

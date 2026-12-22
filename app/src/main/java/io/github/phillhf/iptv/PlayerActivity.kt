@@ -44,6 +44,7 @@ import io.github.phillhf.iptv.data.pickRefreshRate
 import io.github.phillhf.iptv.player.Engine
 import io.github.phillhf.iptv.player.ExoEngine
 import io.github.phillhf.iptv.player.MemoryStats
+import io.github.phillhf.iptv.player.IntroSkipper
 import io.github.phillhf.iptv.player.PlaybackHealth
 import io.github.phillhf.iptv.player.PlaybackService
 import io.github.phillhf.iptv.player.Remote
@@ -76,6 +77,12 @@ class PlayerActivity : ComponentActivity(), PlayerActions, Engine.Listener, Remo
     private var readyAt = 0L
     private var bufferingSince = 0L
     private val health = PlaybackHealth()
+    private val intro by lazy {
+        IntroSkipper(ui, lifecycleScope) {
+            seekTo(it)
+            showMessage(t("Intro übersprungen."), autoHide = true)
+        }
+    }
 
     /** Kopfhörertasten, Sperrbildschirm und Benachrichtigung; im Auto nie, dort darf beim Fahren nichts starten. */
     private var remote: Remote? = null
@@ -110,6 +117,7 @@ class PlayerActivity : ComponentActivity(), PlayerActions, Engine.Listener, Remo
             engine?.let {
                 ui.position = it.positionMs
                 ui.duration = it.durationMs
+                intro.tick()
             }
             if (++count % 2 == 0) checkHealth()
             if (count % 20 == 0) {
@@ -286,6 +294,7 @@ class PlayerActivity : ComponentActivity(), PlayerActions, Engine.Listener, Remo
         ui.position = 0
         ui.duration = 0
         ui.canStartOver = false
+        intro.reset()
         val at = position ?: if (item.live) 0L else PlaybackQueue.library?.position(item.key) ?: 0L
         health.start(item.live, fresh = true)
         ui.audioDelay = PlaybackQueue.library?.audioDelay(item.delayKey) ?: 0
@@ -852,6 +861,8 @@ class PlayerActivity : ComponentActivity(), PlayerActions, Engine.Listener, Remo
                         if (ui.digits.isNotEmpty()) {
                             handler.removeCallbacks(enterDigits)
                             enterDigits.run()
+                        } else if (ui.skipTo != null) {
+                            skipIntro()
                         } else {
                             showControls(true)
                         }

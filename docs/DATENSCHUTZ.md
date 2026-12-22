@@ -25,6 +25,9 @@ Deinstallieren erhalten, wenn du nichts anderes wählst.
   des Films oder der Serie; bei OpenSubtitles nur, wenn du die Suche antippst. Mit TMDB-Schlüssel schickt die App
   für bessere Vorschläge außerdem die Titel, die du zuletzt geschaut oder gemerkt hast, und den Namen eines
   Schauspielers, der darin oft vorkommt.
+- zu **TheIntroDB** und **IntroDB**, wenn du eine Serienfolge abspielst oder herunterlädst, um das Intro überspringen zu können.
+  Übertragen werden Nummer der Serie, Staffel, Folge und Länge; wie bei jeder Verbindung sieht der Dienst deine
+  IP-Adresse. Zugangsdaten gehen nicht dorthin. Abschalten: Einstellungen → Wiedergabe → „Intro bei Serien überspringen“.
 - zu **YouTube** nur, wenn du auf „Trailer“ tippst.
 - **Chromecast:** Beim Öffnen von „Übertragen“ sucht das Google Cast SDK nach Geräten im WLAN. Das SDK stammt von
   Google und kann dabei eigene technische Daten an Google senden. Das ausgewählte Gerät erhält die Adresse des

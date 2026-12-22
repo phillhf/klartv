@@ -84,6 +84,10 @@ class PlayerSession(items: List<PlayItem>, index: Int) : PlayerActions, VlcPlaye
     private var digitsJob: Job? = null
     private var lastVolume = 1f
     private val health = PlaybackHealth()
+    private val intro = IntroSkipper(ui, scope) {
+        seekTo(it)
+        showMessage(t("Intro übersprungen."), autoHide = true)
+    }
 
     init {
         player.listener = this
@@ -104,6 +108,7 @@ class PlayerSession(items: List<PlayItem>, index: Int) : PlayerActions, VlcPlaye
                 delay(500)
                 ui.position = player.positionMs
                 ui.duration = player.durationMs
+                intro.tick()
                 if (++count % 2 == 0) checkHealth()
                 if (count % 20 == 0) savePosition()
                 if (ui.sleepAt in 1..System.currentTimeMillis()) close()
@@ -139,6 +144,7 @@ class PlayerSession(items: List<PlayItem>, index: Int) : PlayerActions, VlcPlaye
         ui.position = 0
         ui.duration = 0
         ui.canStartOver = false
+        intro.reset()
         val at = position ?: if (item.live) 0L else PlaybackQueue.library?.position(item.key) ?: 0L
         player.sink.clear()
         health.start(item.live, fresh = true)
@@ -538,7 +544,7 @@ class PlayerSession(items: List<PlayItem>, index: Int) : PlayerActions, VlcPlaye
             Command.AUDIO -> openPanel(PlayerPanel.AUDIO)
             Command.CHANNELS -> if (ui.items.size > 1) openPanel(PlayerPanel.CHANNELS)
             Command.PIP -> pip()
-            Command.OK -> if (ui.digits.isNotEmpty()) enterDigits() else fullscreen()
+            Command.OK -> if (ui.digits.isNotEmpty()) enterDigits() else if (ui.skipTo != null) skipIntro() else fullscreen()
         }
         return true
     }

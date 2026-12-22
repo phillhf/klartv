@@ -1,8 +1,10 @@
 package io.github.phillhf.iptv
 
 import io.github.phillhf.iptv.data.EpgEntry
+import io.github.phillhf.iptv.data.EpisodeRef
 import io.github.phillhf.iptv.data.Kind
 import io.github.phillhf.iptv.data.Library
+import io.github.phillhf.iptv.data.SkipMark
 import io.github.phillhf.iptv.data.Stream
 
 /**
@@ -26,6 +28,10 @@ data class PlayItem(
     val archive: Boolean = false,
     /** Adresse zum Aufnehmen, wenn sie von der Wiedergabe abweicht. */
     val recordUrl: String? = null,
+    /** Bei Folgen: welche, für „Intro überspringen“. */
+    val episode: EpisodeRef? = null,
+    /** Schon bekannte Intro-Zeiten, bei Heruntergeladenem. */
+    val intro: List<SkipMark> = emptyList(),
 ) {
     /** Unter diesem Schlüssel merkt sich der Player den Tonversatz: bei vergangenen Sendungen der Sender. */
     val delayKey: String get() = if (catchup) recentKey else key

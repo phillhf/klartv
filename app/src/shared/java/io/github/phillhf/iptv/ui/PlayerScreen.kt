@@ -147,8 +147,32 @@ fun PlayerScreen(ui: PlayerUi, actions: PlayerActions) {
                 ) { Text(ui.digits, style = MaterialTheme.typography.displaySmall) }
             }
             AnimatedVisibility(ui.controls && ui.panel == null, enter = fadeIn(), exit = fadeOut()) { Controls(ui, actions) }
+            // Über der Leiste, damit er nichts verdeckt; auf der Fernbedienung genügt OK
+            if (ui.skipTo != null && ui.panel == null) {
+                SkipButton(Modifier.align(Alignment.BottomEnd).safeDrawingPadding().padding(end = 24.dp, bottom = 136.dp)) { actions.skipIntro() }
+            }
             ui.panel?.let { Panel(it, ui, actions) }
         }
+    }
+}
+
+@Composable
+private fun SkipButton(modifier: Modifier, onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    Row(
+        modifier
+            .height(48.dp)
+            .onFocusChanged { focused = it.isFocused }
+            .clip(Pill)
+            .background(if (focused) Klar.Accent else Color.White)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        val tint = if (focused) Klar.OnAccent else Color.Black
+        Icon(Icons.Filled.SkipNext, contentDescription = null, tint = tint)
+        Text(t("Intro überspringen"), color = tint, style = MaterialTheme.typography.labelLarge)
     }
 }
 

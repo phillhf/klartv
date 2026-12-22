@@ -22,6 +22,9 @@ you choose otherwise.
 - to **TMDB** and **OpenSubtitles** only if you enter your own key. The title of the movie or series is sent;
   for OpenSubtitles only when you tap search. With a TMDB key the app also sends, for better suggestions, the titles
   you recently watched or saved and the name of an actor who often appears in them.
+- to **TheIntroDB** and **IntroDB** when you play or download a series episode, so that the intro can be skipped. The series
+  number, season, episode and length are sent; as with any connection, the service sees your IP address. Credentials
+  are never sent there. To turn this off: Settings → Playback → “Skip intros in series”.
 - to **YouTube** only when you tap “Trailer”.
 - **Chromecast:** when you open “Cast”, the Google Cast SDK looks for devices on your Wi-Fi. The SDK is made by
   Google and may send technical data of its own to Google. The selected device receives the stream address, which

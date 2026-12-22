@@ -139,7 +139,7 @@ class OfflineTest {
         val backend = Switchable().apply { online = false }
         val vm = vm(backend)
         show(vm)
-        compose.waitUntil(20_000) { Kind.entries.all { vm.catalog(it) is Load.Error } }
+        waitFor("Fehler gemeldet") { Kind.entries.all { vm.catalog(it) is Load.Error } }
         compose.waitForIdle()
         compose.onAllNodes(hasContentDescription("Mediathek") or hasText("Mediathek")).onFirst().performClick()
         compose.waitForIdle()

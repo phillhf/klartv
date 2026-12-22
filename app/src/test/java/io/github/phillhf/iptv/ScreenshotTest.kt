@@ -278,6 +278,17 @@ class ScreenshotTest {
     }
 
     @Test
+    @Config(qualifiers = TV)
+    fun tv_17_player_intro() = player("tv_17_player_intro") {
+        items = listOf(PlayItem("EP:1", "Die Akte Nord – S1E3", "", live = false, subtitle = "Doppeltes Spiel"))
+        duration = 2_700_000
+        position = 61_000
+        canStartOver = false
+        controls = true
+        skipTo = 95_000
+    }
+
+    @Test
     @Config(qualifiers = PHONE)
     fun phone_7b_player_nur_ton() = player("phone_7b_player_nur_ton") {
         canAudioOnly = true

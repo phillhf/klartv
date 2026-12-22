@@ -62,7 +62,7 @@ object Transfers {
         runCatching { SecureFile.write(store ?: return, arr.toString()) }
     }
 
-    private fun update(id: String, persist: Boolean = true, change: (Transfer) -> Transfer) = SwingUtilities.invokeLater {
+    fun update(id: String, persist: Boolean = true, change: (Transfer) -> Transfer) = SwingUtilities.invokeLater {
         val i = list.indexOfFirst { it.id == id }
         if (i >= 0) {
             list[i] = change(list[i])
@@ -88,7 +88,7 @@ object Transfers {
         add(
             Transfer(
                 id, TransferType.DOWNLOAD, item.key, item.title, item.subtitle, item.image, item.url,
-                fileName(item.title, id, ext), TransferState.QUEUED, parentKey = item.recentKey,
+                fileName(item.title, id, ext), TransferState.QUEUED, parentKey = item.recentKey, episode = item.episode,
             ),
         )
         next()

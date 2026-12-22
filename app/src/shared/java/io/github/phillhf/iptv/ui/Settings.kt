@@ -68,6 +68,7 @@ import io.github.phillhf.iptv.data.Account
 import io.github.phillhf.iptv.data.AppLog
 import io.github.phillhf.iptv.data.AppSettings
 import io.github.phillhf.iptv.data.EngineChoice
+import io.github.phillhf.iptv.data.SkipIntro
 import io.github.phillhf.iptv.data.Kind
 import io.github.phillhf.iptv.data.OpenSubtitles
 import io.github.phillhf.iptv.data.SourceType
@@ -231,6 +232,12 @@ fun SettingsScreen(vm: AppViewModel) {
                     AppSettings.mobileSaver,
                 ) { AppSettings.mobileSaver = it }
             }
+            Text(t("Intro bei Serien überspringen"))
+            Options(
+                listOf(SkipIntro.OFF to t("Aus"), SkipIntro.BUTTON to t("Knopf zeigen"), SkipIntro.AUTO to t("Automatisch")),
+                AppSettings.skipIntro,
+            ) { AppSettings.skipIntro = it }
+            Dim(t("Wann das Intro läuft, steht in den freien Datenbanken TheIntroDB und IntroDB. Beim Abspielen oder Herunterladen einer Folge fragt die App dort mit Serie, Staffel, Folge und Länge nach. Klappt nur bei Folgen, die dort eingetragen sind."))
             Text(t("Bevorzugte Tonsprache"))
             Options(languageChoices(), AppSettings.audioLanguage) { AppSettings.audioLanguage = it }
             TextSetting(t("Eigene Player-Kennung (User-Agent), meist leer lassen"), AppSettings.userAgent) { AppSettings.userAgent = it.trim() }

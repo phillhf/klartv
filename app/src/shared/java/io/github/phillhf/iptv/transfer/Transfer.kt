@@ -1,5 +1,8 @@
 package io.github.phillhf.iptv.transfer
 
+import io.github.phillhf.iptv.data.EpisodeRef
+import io.github.phillhf.iptv.data.SkipMark
+import org.json.JSONArray
 import org.json.JSONObject
 
 enum class TransferType { DOWNLOAD, RECORD }
@@ -26,6 +29,9 @@ data class Transfer(
     val parentKey: String = key,
     /** Bytes je Sekunde beim Laden; wird nicht gespeichert. */
     val speed: Long = 0,
+    /** Bei Folgen: welche, und die beim Herunterladen geholten Intro-Zeiten, damit es auch ohne Internet geht. */
+    val episode: EpisodeRef? = null,
+    val intro: List<SkipMark> = emptyList(),
 ) {
     val progress: Float get() = if (total > 0) (bytes.toFloat() / total).coerceIn(0f, 1f) else 0f
     val active: Boolean get() = state == TransferState.RUNNING || state == TransferState.QUEUED
@@ -35,6 +41,15 @@ data class Transfer(
         .put("image", image ?: "").put("url", url).put("file", file).put("state", state.name)
         .put("bytes", bytes).put("total", total).put("startAt", startAt).put("endAt", endAt).put("error", error ?: "")
         .put("parent", parentKey)
+        .apply {
+            episode?.let {
+                put(
+                    "episode",
+                    JSONObject().put("series", it.series).put("year", it.year ?: "").put("tmdb", it.tmdbId ?: "").put("s", it.season).put("e", it.number),
+                )
+            }
+            if (intro.isNotEmpty()) put("intro", JSONArray(intro.map { JSONObject().put("start", it.start).put("end", it.end) }))
+        }
 
     companion object {
         fun fromJson(o: JSONObject) = Transfer(
@@ -53,6 +68,12 @@ data class Transfer(
             endAt = o.optLong("endAt"),
             error = o.optString("error").takeIf { it.isNotEmpty() },
             parentKey = o.optString("parent").ifEmpty { o.getString("key") },
+            episode = o.optJSONObject("episode")?.let { e ->
+                EpisodeRef(e.optString("series"), e.optString("year").ifEmpty { null }, e.optString("tmdb").ifEmpty { null }, e.optInt("s"), e.optInt("e"))
+            },
+            intro = o.optJSONArray("intro")?.let { a ->
+                (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map { SkipMark(it.optLong("start"), it.optLong("end")) }
+            }.orEmpty(),
         )
     }
 }

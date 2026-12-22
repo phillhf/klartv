@@ -176,6 +176,18 @@ object Tmdb {
         }
     }
 
+    /** TMDB-Nummer einer Serie, wenn der Anbieter keine mitliefert. */
+    fun seriesId(title: String, year: String?): Long? {
+        if (AppSettings.tmdbKey.isBlank()) return null
+        val name = searchTitle(title)
+        return find("tv", name, year) ?: if (year != null) find("tv", name, null) else null
+    }
+
+    fun imdbId(seriesId: Long): String? {
+        if (AppSettings.tmdbKey.isBlank()) return null
+        return get("/tv/$seriesId/external_ids").optStringOrNull("imdb_id")?.takeIf { it.matches(Regex("tt\\d{7,10}")) }
+    }
+
     private fun find(type: String, title: String, year: String?): Long? {
         val params = HashMap<String, String>()
         params["query"] = title

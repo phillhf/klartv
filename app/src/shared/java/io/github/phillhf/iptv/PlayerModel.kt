@@ -48,6 +48,9 @@ class PlayerUi {
     var audioOnly by mutableStateOf(false)
     var canAudioOnly by mutableStateOf(false)
     var canStartOver by mutableStateOf(false)
+
+    /** Läuft gerade das Intro: hierhin springt „Intro überspringen“. */
+    var skipTo by mutableStateOf<Long?>(null)
     var sleepAt by mutableLongStateOf(0L)
     var audio by mutableStateOf<List<Track>>(emptyList())
 
@@ -104,6 +107,13 @@ interface PlayerActions {
     fun showControls(visible: Boolean)
     fun touchSeek(forward: Boolean)
     fun close()
+
+    fun skipIntro() {
+        ui.skipTo?.let {
+            ui.skipTo = null
+            seekTo(it)
+        }
+    }
 
     /** Nur Handy und Tablet. */
     fun audioOnly(on: Boolean) {}

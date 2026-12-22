@@ -93,7 +93,7 @@ object Transfers {
         add(
             Transfer(
                 id, TransferType.DOWNLOAD, item.key, item.title, item.subtitle, item.image, item.url,
-                fileName(item.title, id, ext), TransferState.QUEUED, parentKey = item.recentKey,
+                fileName(item.title, id, ext), TransferState.QUEUED, parentKey = item.recentKey, episode = item.episode,
             ),
         )
         start()
