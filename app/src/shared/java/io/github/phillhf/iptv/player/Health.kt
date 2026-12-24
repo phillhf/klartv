@@ -12,6 +12,8 @@ data class PlaybackStats(
     /** Abstand zum Live-Bild, wie ihn der Player selbst kennt (nur HLS und DASH). */
     val liveOffsetMs: Long = -1,
     val bitrateKbps: Int = -1,
+    /** Wie schnell die Daten zuletzt aus dem Netz kamen. */
+    val loadKbps: Int = -1,
 )
 
 /** Speicher der App in MB. -1 heißt unbekannt. */

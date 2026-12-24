@@ -35,7 +35,9 @@ class ExoEngine(context: Context) : Engine {
     override var listener: Engine.Listener? = null
 
     private val delay = io.github.phillhf.iptv.AudioDelay()
-    private val player: ExoPlayer = Players.create(context, delay = delay)
+    private val loadControl = PatientLoadControl()
+    private val meter = LoadMeter()
+    private val player: ExoPlayer = Players.create(context, delay = delay, loadControl = loadControl, meter = meter)
     private val playerView = PlayerView(context).apply {
         useController = false
         isFocusable = false
@@ -110,6 +112,8 @@ class ExoEngine(context: Context) : Engine {
         this.item = item
         reportedReady = false
         reportedSilent = false
+        loadControl.patient = !item.live
+        meter.reset()
         val media = item.toMediaItem().buildUpon().setSubtitleConfigurations(subtitles).build()
         if (positionMs > 0) player.setMediaItem(media, positionMs) else player.setMediaItem(media)
         player.prepare()
@@ -221,6 +225,7 @@ class ExoEngine(context: Context) : Engine {
             bufferedMs = player.totalBufferedDuration,
             liveOffsetMs = if (offset == C.TIME_UNSET) -1 else offset,
             bitrateKbps = if (bitrate > 0) bitrate / 1000 else -1,
+            loadKbps = meter.kbps(),
         )
     }
 

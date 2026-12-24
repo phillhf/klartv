@@ -17,6 +17,9 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory
 import io.github.phillhf.iptv.data.Http
+import io.github.phillhf.iptv.player.LoadMeter
+import io.github.phillhf.iptv.player.MeteredDataSource
+import io.github.phillhf.iptv.player.PatientLoadControl
 
 fun PlayItem.toMediaItem(): MediaItem {
     val builder = MediaItem.Builder()
@@ -47,12 +50,19 @@ class AudioDelay {
 /** Gleich eingestellter Player für Vollbild und Live-Vorschau. */
 object Players {
     @OptIn(UnstableApi::class)
-    fun create(context: Context, handleAudioFocus: Boolean = true, delay: AudioDelay? = null): ExoPlayer {
+    fun create(
+        context: Context,
+        handleAudioFocus: Boolean = true,
+        delay: AudioDelay? = null,
+        loadControl: PatientLoadControl = PatientLoadControl(),
+        meter: LoadMeter? = null,
+    ): ExoPlayer {
         val http = DefaultHttpDataSource.Factory()
             .setUserAgent(Http.USER_AGENT)
             .setAllowCrossProtocolRedirects(true)
             .setConnectTimeoutMs(15_000)
             .setReadTimeoutMs(30_000)
+        val source = if (meter == null) http else MeteredDataSource.Factory(http, meter)
         // Viele IPTV-Streams beginnen nicht mit einem Schlüsselbild; ohne diese Schalter bleibt das Bild schwarz
         val extractors = DefaultExtractorsFactory().setTsExtractorFlags(
             DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES or DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS,
@@ -66,7 +76,8 @@ object Players {
             }
         }
         return ExoPlayer.Builder(context, renderers)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(context, http), extractors))
+            .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(context, source), extractors))
+            .setLoadControl(loadControl)
             .setAudioAttributes(AudioAttributes.DEFAULT, handleAudioFocus)
             .setHandleAudioBecomingNoisy(true)
             .build()
