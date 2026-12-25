@@ -285,6 +285,6 @@ jobs:
           serviceAccountJson: ${{ steps.google.outputs.credentials_file_path }}
           packageName: io.github.phillhf.iptv
           releaseFiles: bundles/car.aab
-          tracks: ${{ vars.PLAY_TRACK_CAR || 'automotive:internal' }}
+          tracks: ${{ vars.PLAY_TRACK_CAR || 'automotive:auto-test' }}
           status: completed
           whatsNewDirectory: store/whatsnew

@@ -7,7 +7,10 @@ und gibt sie frei. Google prüft sie danach wie immer. Den Versionshinweis nimmt
 | Fassung | Track | Ändern mit der Repo-Variable |
 |---|---|---|
 | Handy, Tablet, TV | `alpha` (geschlossener Test) | `PLAY_TRACK` |
-| Auto | `automotive:internal` (interner Test) | `PLAY_TRACK_CAR` |
+| Auto | `automotive:auto-test` (geschlossener Test) | `PLAY_TRACK_CAR` |
+
+Beide müssen von derselben Art sein: Google lässt ein Konto nicht zugleich am internen und am geschlossenen Test
+teilnehmen. Sonst meldet der Play Store im Auto „nicht mehr mit deinem Gerät kompatibel“.
 
 Sobald Google die Produktion freigeschaltet hat: `gh variable set PLAY_TRACK -R phillhf/klartv --body production`
 
