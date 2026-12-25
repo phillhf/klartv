@@ -58,7 +58,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -577,12 +576,11 @@ private fun SearchScreen(vm: AppViewModel, wide: Boolean) {
                 voice?.let { listen ->
                     RoundButton(Icons.Filled.Mic, t("Sprachsuche"), Modifier.padding(end = 10.dp), size = 52.dp) { listen() }
                 }
-                OutlinedTextField(
+                KlarTextField(
                     value = query,
                     onValueChange = { vm.search(it) },
                     placeholder = { Text(t("Sender, Filme oder Serien suchen")) },
                     leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                    singleLine = true,
                     shape = Pill,
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = Klar.Accent,
@@ -590,7 +588,7 @@ private fun SearchScreen(vm: AppViewModel, wide: Boolean) {
                         focusedContainerColor = Klar.Surface,
                         unfocusedContainerColor = Klar.Surface,
                     ),
-                    modifier = Modifier.weight(1f, fill = false).fillMaxWidth().widthIn(max = 720.dp).leaveWithArrows(),
+                    modifier = Modifier.weight(1f, fill = false).fillMaxWidth().widthIn(max = 720.dp),
                 )
             }
         }

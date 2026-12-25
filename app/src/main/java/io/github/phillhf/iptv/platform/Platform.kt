@@ -75,7 +75,9 @@ const val canPickFolder = false
 
 fun pickFolder(): String? = null
 
-fun isTv(context: AppContext): Boolean = context.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+/** Fire TV meldet sich zusätzlich mit einem eigenen Merkmal von Amazon. */
+fun isTv(context: AppContext): Boolean =
+    context.packageManager.run { hasSystemFeature(PackageManager.FEATURE_LEANBACK) || hasSystemFeature("amazon.hardware.fire_tv") }
 
 /** „Weiterschauen“ und Lieblingssender auf dem Startbildschirm des Fernsehers. [account] null leert die Reihen. */
 fun publishHomeRows(context: AppContext, account: String?, continueList: List<ContinueEntry>, channels: List<Stream>) {

@@ -15,7 +15,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -211,13 +210,12 @@ private fun PasswordDialog(title: String, text: String, repeat: Boolean, confirm
 
 @Composable
 private fun PasswordField(value: String, label: String, onChange: (String) -> Unit) {
-    OutlinedTextField(
+    KlarTextField(
         value = value,
         onValueChange = onChange,
         label = { Text(label) },
-        singleLine = true,
         visualTransformation = PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-        modifier = Modifier.fillMaxWidth().leaveWithArrows(),
+        modifier = Modifier.fillMaxWidth(),
     )
 }

@@ -12,7 +12,6 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -43,9 +42,9 @@ fun ChannelMenu(vm: AppViewModel, s: Stream, shown: List<Stream>, onDismiss: () 
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (renaming) {
-                    OutlinedTextField(
-                        name, { name = it }, singleLine = true, label = { Text(t("Neuer Name (leer = wie beim Anbieter)")) },
-                        modifier = Modifier.fillMaxWidth().leaveWithArrows(),
+                    KlarTextField(
+                        name, { name = it }, label = { Text(t("Neuer Name (leer = wie beim Anbieter)")) },
+                        modifier = Modifier.fillMaxWidth(),
                     )
                     LabelButton(Icons.Filled.Edit, t("Speichern")) {
                         vm.renameStream(s, name)

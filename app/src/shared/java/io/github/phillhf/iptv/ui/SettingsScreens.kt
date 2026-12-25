@@ -25,7 +25,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -93,36 +92,32 @@ fun AddAccountScreen(vm: AppViewModel, onCancel: (() -> Unit)?) {
                     modifier = Modifier.focusRing(),
                 )
             }
-            OutlinedTextField(
+            KlarTextField(
                 value = name,
                 onValueChange = { name = it },
                 label = { Text(t("Name (frei wählbar)")) },
-                singleLine = true,
                 keyboardOptions = next,
-                modifier = Modifier.fillMaxWidth().leaveWithArrows(),
+                modifier = Modifier.fillMaxWidth(),
             )
             if (type == SourceType.XTREAM) {
-                OutlinedTextField(
+                KlarTextField(
                     value = server,
                     onValueChange = { server = it },
                     label = { Text(t("Server, z. B. http://anbieter.example:8080")) },
-                    singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
-                    modifier = Modifier.fillMaxWidth().leaveWithArrows(),
+                    modifier = Modifier.fillMaxWidth(),
                 )
-                OutlinedTextField(
+                KlarTextField(
                     value = user,
                     onValueChange = { user = it },
                     label = { Text(t("Benutzername")) },
-                    singleLine = true,
                     keyboardOptions = next,
-                    modifier = Modifier.fillMaxWidth().leaveWithArrows(),
+                    modifier = Modifier.fillMaxWidth(),
                 )
-                OutlinedTextField(
+                KlarTextField(
                     value = pass,
                     onValueChange = { pass = it },
                     label = { Text(t("Passwort")) },
-                    singleLine = true,
                     visualTransformation = if (showPass) VisualTransformation.None else PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
                     trailingIcon = {
@@ -133,16 +128,15 @@ fun AddAccountScreen(vm: AppViewModel, onCancel: (() -> Unit)?) {
                             )
                         }
                     },
-                    modifier = Modifier.fillMaxWidth().leaveWithArrows(),
+                    modifier = Modifier.fillMaxWidth(),
                 )
             } else {
-                OutlinedTextField(
+                KlarTextField(
                     value = url,
                     onValueChange = { url = it },
                     label = { Text(t("Playlist-Adresse (M3U-URL)")) },
-                    singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
-                    modifier = Modifier.fillMaxWidth().leaveWithArrows(),
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }

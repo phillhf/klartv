@@ -36,7 +36,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -606,14 +605,13 @@ private fun AddSetting(label: String, onAdd: (String) -> Unit) {
         text = ""
     }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        OutlinedTextField(
+        KlarTextField(
             value = text,
             onValueChange = { text = it },
             label = { Text(label) },
-            singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { add() }),
-            modifier = Modifier.weight(1f).leaveWithArrows(),
+            modifier = Modifier.weight(1f),
         )
         if (text.isNotBlank()) {
             TextButton(onClick = add, modifier = Modifier.padding(start = 8.dp).focusRing(Pill)) { Text(t("Hinzufügen")) }
@@ -640,15 +638,14 @@ private fun shiftText(minutes: Int): String {
 private fun TextSetting(label: String, value: String, secret: Boolean = false, onSave: (String) -> Unit) {
     var text by remember(value) { mutableStateOf(value) }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        OutlinedTextField(
+        KlarTextField(
             value = text,
             onValueChange = { text = it },
             label = { Text(label) },
-            singleLine = true,
             visualTransformation = if (secret) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { onSave(text) }),
-            modifier = Modifier.weight(1f).leaveWithArrows(),
+            modifier = Modifier.weight(1f),
         )
         if (text != value) {
             TextButton(onClick = { onSave(text) }, modifier = Modifier.padding(start = 8.dp).focusRing(Pill)) { Text(t("Speichern")) }
@@ -673,14 +670,14 @@ fun PinDialog(title: String, hint: String?, onDismiss: () -> Unit, onConfirm: (S
         title = { Text(title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
+                KlarTextField(
                     value = pin,
                     onValueChange = { v -> pin = v.filter { it.isDigit() }.take(8) },
-                    singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { confirm() }),
-                    modifier = Modifier.fillMaxWidth().focusRequester(focus).leaveWithArrows(),
+                    modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                    startEditing = true,
                 )
                 (error ?: hint)?.let { Text(it, color = if (error != null) MaterialTheme.colorScheme.error else Klar.TextDim) }
             }

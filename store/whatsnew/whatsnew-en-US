@@ -1,1 +1,1 @@
-New: If a movie or episode stalls on a slow connection, Klar TV now builds up a larger buffer before it continues. This means far fewer interruptions in a row. Starting, seeking and live channels stay as fast as before. The log in the settings now also shows the measured download speed when playback stalls.
+TV and Fire TV: You no longer get stuck on text fields when moving through the settings. The arrow keys simply move past them, the keyboard only opens when you press OK and closes again after "Done". This also applies to the search and to adding a provider.

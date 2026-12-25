@@ -14,7 +14,9 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
 import coil3.annotation.ExperimentalCoilApi
 import coil3.compose.LocalAsyncImagePreviewHandler
@@ -187,6 +189,50 @@ class FocusTest {
         until(Key.DirectionRight, "Demo", 4)
         until(Key.DirectionDown, "PIN festlegen", 60)
         until(Key.DirectionDown, "OpenSubtitles", 8)
+    }
+
+    private fun keyboardOpen(): Boolean {
+        val imm = RuntimeEnvironment.getApplication().getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+        return org.robolectric.Shadows.shadowOf(imm).isSoftInputVisible
+    }
+
+    private fun onTextField() = compose.onAllNodes(isFocused()).fetchSemanticsNodes()
+        .any { it.config.getOrNull(SemanticsProperties.EditableText) != null }
+
+    /** Am Fernseher: über Textfelder hinweglaufen, ohne dass die Tastatur aufgeht; erst OK öffnet sie. */
+    @Test
+    fun textFieldsDoNotTrapTheRemote() {
+        org.robolectric.Shadows.shadowOf(RuntimeEnvironment.getApplication().packageManager)
+            .setSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK, true)
+        AppSettings.userAgent = ""
+        start(Tab.SETTINGS)
+        press(Key.DirectionDown)
+        until(Key.DirectionRight, "Demo", 4)
+        var fields = 0
+        repeat(80) {
+            press(Key.DirectionDown)
+            if (onTextField()) fields++
+            assertTrue("Tastatur ging von allein auf\n${path.joinToString("\n")}", !keyboardOpen())
+        }
+        assertTrue("Nur $fields Textfelder\n${path.joinToString("\n")}", fields >= 3)
+        var up = 0
+        while (!focused().contains("User-Agent") && up++ < 80) press(Key.DirectionUp)
+        assertTrue(path.joinToString("\n"), onTextField() && !keyboardOpen())
+
+        press(Key.DirectionCenter)
+        assertTrue("OK öffnet die Tastatur nicht", keyboardOpen())
+        compose.onNode(isFocused()).performTextInput("Test/1")
+        compose.waitForIdle()
+        compose.onNode(isFocused()).performImeAction()
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(500)
+        assertEquals("Test/1", AppSettings.userAgent)
+        assertTrue("Tastatur bleibt nach Fertig offen", !keyboardOpen())
+        AppSettings.userAgent = ""
+
+        val before = focused()
+        press(Key.DirectionDown)
+        assertTrue(path.joinToString("\n"), focused() != before && !keyboardOpen())
     }
 
     /** Film mit Fernbedienung: von der Spulleiste muss es mit hoch und runter weitergehen (Fire TV). */

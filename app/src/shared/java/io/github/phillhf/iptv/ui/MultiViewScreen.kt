@@ -20,7 +20,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -143,7 +142,7 @@ private fun ChannelPicker(vm: AppViewModel, canRemove: Boolean, onPick: (Stream)
         title = { Text(t("Sender wählen")) },
         text = {
             Column {
-                OutlinedTextField(query, { query = it }, label = { Text(t("Suche")) }, singleLine = true, modifier = Modifier.fillMaxWidth().leaveWithArrows())
+                KlarTextField(query, { query = it }, label = { Text(t("Suche")) }, modifier = Modifier.fillMaxWidth())
                 LazyColumn(Modifier.height(260.dp).padding(top = 8.dp)) {
                     items(list) { s ->
                         val shape = RoundedCornerShape(8.dp)
