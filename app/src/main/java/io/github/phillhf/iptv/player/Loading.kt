@@ -9,30 +9,70 @@ import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.TransferListener
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.LoadControl
+import androidx.media3.exoplayer.trackselection.ExoTrackSelection
 
 /**
  * Sammelt bei Filmen und Folgen nach einem Aussetzer mehr Vorrat, bevor es weitergeht. ExoPlayer spielt sonst
- * schon mit 2 s weiter und stockt bei zu langsamer Leitung alle paar Sekunden wieder. Start und Spulen bleiben schnell.
+ * schon mit 2 s weiter und stockt bei zu langsamer Leitung alle paar Sekunden wieder. Stockt es bald erneut, sammelt
+ * er jedes Mal mehr. Start und Spulen bleiben schnell.
+ *
+ * Außerdem bleibt der Vorrat unter [maxBytes]: ExoPlayer nimmt sich sonst bis zu 144 MB, auch wenn Android der App
+ * insgesamt nur 192 MB gibt. Dann räumt Android ständig auf, das Laden stockt oder die Wiedergabe bricht ab.
  */
 @OptIn(UnstableApi::class)
-class PatientLoadControl : DefaultLoadControl() {
+class PatientLoadControl(
+    private val maxBytes: Int = bufferLimit(Runtime.getRuntime().maxMemory()),
+    private val clock: () -> Long = System::currentTimeMillis,
+) : DefaultLoadControl() {
     /** Für Filme und Folgen einschalten; bei Live würde das Bild mit jedem Aussetzer weiter zurückfallen. */
     @Volatile var patient = false
 
     @Volatile private var loading = true
 
+    private val stalls = ArrayDeque<Long>()
+    private var stalled = false
+
+    @Deprecated("Ruft ExoPlayer je nach Fassung noch auf")
+    override fun calculateTargetBufferBytes(trackSelectionArray: Array<out ExoTrackSelection?>): Int =
+        @Suppress("DEPRECATION") super.calculateTargetBufferBytes(trackSelectionArray).coerceAtMost(maxBytes)
+
+    override fun calculateTargetBufferBytes(parameters: LoadControl.Parameters, trackSelectionArray: Array<out ExoTrackSelection?>): Int =
+        super.calculateTargetBufferBytes(parameters, trackSelectionArray).coerceAtMost(maxBytes)
+
+    /** So viel Vorrat muss nach dem laufenden Aussetzer da sein. */
+    private fun neededUs(): Long {
+        val now = clock()
+        if (!stalled) {
+            stalled = true
+            stalls.addLast(now)
+        }
+        while (stalls.isNotEmpty() && now - stalls.first() > STALL_WINDOW_MS) stalls.removeFirst()
+        return AFTER_STALL_US[(stalls.size - 1).coerceIn(AFTER_STALL_US.indices)]
+    }
+
     override fun shouldContinueLoading(parameters: LoadControl.Parameters): Boolean =
         super.shouldContinueLoading(parameters).also { loading = it }
 
     override fun shouldStartPlayback(parameters: LoadControl.Parameters): Boolean {
+        if (!parameters.rebuffering) stalled = false
+        val needed = if (patient && parameters.rebuffering) neededUs() else 0L
         if (!super.shouldStartPlayback(parameters)) return false
         // Lädt der Player nicht weiter (Speicher voll), würde Warten nie enden
-        if (!patient || !parameters.rebuffering || !loading) return true
-        return Util.getPlayoutDurationForMediaDuration(parameters.bufferedDurationUs, parameters.playbackSpeed) >= AFTER_STALL_US
+        val enough = !loading || Util.getPlayoutDurationForMediaDuration(parameters.bufferedDurationUs, parameters.playbackSpeed) >= needed
+        if (enough) stalled = false
+        return enough
     }
 
     companion object {
-        const val AFTER_STALL_US = 12_000_000L
+        /** Erster, zweiter und jeder weitere Aussetzer innerhalb von [STALL_WINDOW_MS]. */
+        val AFTER_STALL_US = longArrayOf(12_000_000L, 24_000_000L, 40_000_000L)
+        const val STALL_WINDOW_MS = 15 * 60_000L
+
+        /** Höchstens 30 % des Speichers, den Android der App gibt; der Rest gehört Listen und Bildern. */
+        fun bufferLimit(heapBytes: Long): Int =
+            (heapBytes * 3 / 10).coerceIn(MIN_BYTES, DEFAULT_MUXED_BUFFER_SIZE.toLong()).toInt()
+
+        private const val MIN_BYTES = 24L * 1024 * 1024
     }
 }
 

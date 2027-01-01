@@ -76,6 +76,34 @@ class HealthTest {
         assertTrue(health.driftMs >= PlaybackHealth.MAX_DRIFT_MS)
     }
 
+    private fun memory(seconds: Int, heapMb: (Int) -> Int): Int {
+        var count = 0
+        repeat(seconds) { i ->
+            now += 1000
+            position += 1000
+            shown += 50
+            val r = health.sample(position, true, false, 1f, PlaybackStats(0, shown), MemoryStats(heapMb(i), 192), true)
+            if (r != null) {
+                assertEquals(Reason.MEMORY, r)
+                health.healed(r)
+                count++
+            }
+        }
+        return count
+    }
+
+    /** Senderlisten füllen den Speicher: früher wurde der Stream deshalb jede Minute neu aufgebaut. */
+    @Test
+    fun fullMemoryDoesNotRestartAgainAndAgain() {
+        health.start(live = true, fresh = true)
+        // Füllt sich und wird regelmäßig aufgeräumt: kein Grund
+        assertEquals(0, memory(3600) { 130 + (it % 60) })
+        // Bleibt dauerhaft voll: höchstens ein Versuch in einer halben Stunde
+        health.start(live = true, fresh = true)
+        assertEquals(1, memory(29 * 60) { 185 })
+        assertTrue(!health.gaveUp)
+    }
+
     @Test
     fun repeatedStallsAndGivingUp() {
         health.start(live = true, fresh = true)

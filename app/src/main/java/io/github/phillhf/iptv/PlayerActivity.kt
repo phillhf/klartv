@@ -490,6 +490,7 @@ class PlayerActivity : ComponentActivity(), PlayerActions, Engine.Listener, Remo
             if (st.loadKbps >= 0) add("Ladetempo ${String.format(java.util.Locale.GERMANY, "%.1f", st.loadKbps / 1000f)} Mbit/s")
             if (st.bufferedMs >= 0) add("Puffer ${st.bufferedMs} ms")
             if (st.dropped >= 0) add("verlorene Bilder ${st.dropped}")
+            add(AppLog.memory())
         }.joinToString(", ").ifEmpty { "keine Werte" }
     }
 

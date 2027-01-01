@@ -43,6 +43,7 @@ class PlaybackHealth(private val clock: () -> Long = System::currentTimeMillis) 
     private var lastPosition = -1L
     private var lastTime = 0L
     private var lastPlaying = false
+    private var memoryHighSince = 0L
 
     /** Abweichung vom Live-Bild seit dem Start, in ms; positiv = Bild hängt hinterher. */
     var driftMs = 0L
@@ -71,6 +72,7 @@ class PlaybackHealth(private val clock: () -> Long = System::currentTimeMillis) 
         stalls.clear()
         buffering = false
         played = false
+        memoryHighSince = 0L
         resetDrift()
         driftMs = 0
         if (fresh) {
@@ -155,13 +157,19 @@ class PlaybackHealth(private val clock: () -> Long = System::currentTimeMillis) 
             driftMs = (now - baseTime) - (positionMs - basePosition)
         }
 
+        // Zwischendurch ist der Speicher oft voll, bis Android aufräumt. Nur wenn er es bleibt, ist er wirklich knapp.
+        val high = memory.heapMaxMb > 0 && memory.heapMb >= memory.heapMaxMb * MAX_HEAP_SHARE
+        if (!high) memoryHighSince = 0L else if (memoryHighSince == 0L) memoryHighSince = now
+
         if (!enabled || !live || !playing) return null
         if (now - loadedAt >= MAX_RUN_MS) return Reason.TIMER
         if (gaveUp || firstPlay == 0L || now - firstPlay < WARMUP_MS) return null
         if (droppedLastMinute() >= MAX_DROPPED && droppedShare() >= MAX_DROPPED_SHARE) return Reason.FRAMES
         if (stalls.size >= MAX_STALLS) return Reason.STALLS
         if (kotlin.math.abs(driftMs) >= MAX_DRIFT_MS) return Reason.DRIFT
-        if (memory.heapMaxMb > 0 && memory.heapMb >= memory.heapMaxMb * MAX_HEAP_SHARE) return Reason.MEMORY
+        // Hat es einmal nicht geholfen, belegen die Listen den Platz; ein Neuaufbau wäre nur eine Unterbrechung
+        val tried = heals.any { it.second == Reason.MEMORY && now - it.first < QUALITY_WINDOW_MS }
+        if (high && !tried && now - memoryHighSince >= MEMORY_HIGH_MS) return Reason.MEMORY
         return null
     }
 
@@ -226,6 +234,7 @@ class PlaybackHealth(private val clock: () -> Long = System::currentTimeMillis) 
         const val MAX_STALLS = 3
         const val MAX_DRIFT_MS = 20_000L
         const val MAX_HEAP_SHARE = 0.9f
+        const val MEMORY_HIGH_MS = 90_000L
         const val JUMP_MS = 15_000L
         const val QUALITY_WINDOW_MS = 30 * 60_000L
         const val MAX_QUALITY_HEALS = 3

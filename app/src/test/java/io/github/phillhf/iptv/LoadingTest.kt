@@ -57,6 +57,46 @@ class LoadingTest {
         assertFalse(c.starts(12_000, rebuffering = true, speed = 2f))
     }
 
+    /** Stockt es bald wieder, wird der Vorrat größer; nach ruhiger Zeit geht es wieder mit 12 s los. */
+    @Test
+    fun repeatedStallsWaitLonger() {
+        var now = 1_000_000L
+        val c = PatientLoadControl(clock = { now }).also {
+            it.patient = true
+            it.onPrepared(id)
+        }
+        for (needed in listOf(12_000L, 24_000L, 40_000L, 40_000L)) {
+            repeat(5) { assertFalse(c.starts(needed - 100, rebuffering = true)) }
+            assertTrue(c.starts(needed, rebuffering = true))
+            now += 60_000
+        }
+        now += 16 * 60_000
+        assertTrue(c.starts(12_000, rebuffering = true))
+    }
+
+    @Test
+    fun bufferFitsIntoMemory() {
+        val mb = 1024L * 1024
+        // Fernseher mit 192 MB: höchstens 57 MB statt 144 MB
+        assertEquals(192 * mb * 3 / 10, PatientLoadControl.bufferLimit(192 * mb).toLong())
+        assertEquals(24 * mb, PatientLoadControl.bufferLimit(48 * mb).toLong())
+        assertEquals(144_310_272, PatientLoadControl.bufferLimit(2048 * mb))
+        val c = object { val control = PatientLoadControl(maxBytes = (30 * mb).toInt()).also { it.onPrepared(id) } }.control
+        c.onTracksSelected(state(0, false), androidx.media3.exoplayer.source.TrackGroupArray.EMPTY, arrayOf(videoSelection()))
+        val allocator = c.getAllocator(id)
+        var n = 0
+        while (c.shouldContinueLoading(state(5_000, false)) && n < 10_000) {
+            allocator.allocate()
+            n++
+        }
+        assertEquals(30 * mb, n * 65_536L)
+    }
+
+    private fun videoSelection(): androidx.media3.exoplayer.trackselection.ExoTrackSelection {
+        val format = androidx.media3.common.Format.Builder().setSampleMimeType("video/hevc").build()
+        return androidx.media3.exoplayer.trackselection.FixedTrackSelection(androidx.media3.common.TrackGroup(format), 0)
+    }
+
     @Test
     fun startAndSeekStayFast() {
         val c = control(patient = true)
